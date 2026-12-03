@@ -1,0 +1,9 @@
+{
+  "id": "plugmanvelocity",
+  "name": "PlugManX",
+  "version": "${version}",
+  "description": "Plugin manager for Velocity proxies",
+  "authors": ["rylinaux", "TestAccount666"],
+  "dependencies": [],
+  "main": "kr.hirest.plugman.velocity.PlugManVelocity"
+}

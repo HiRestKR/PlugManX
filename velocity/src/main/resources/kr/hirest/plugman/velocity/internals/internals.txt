@@ -1,0 +1,116 @@
+# Proxy internals PlugManX Velocity uses (checked against 4.3.1). One member per line, compared by name and signature with the running proxy.
+# class <owner>
+# field [static] <owner> <name> <Type>
+# setter <owner> <name> <Type>          (writer for a field that may be final)
+# method [static] <owner> <name> (<Param>,...) <Return>      (simple type names; (*) = any overload, return not compared)
+# ctor <owner> (<Param>,...)
+# Every member is reached through a handle of VelocityInternals, whatever its real visibility is. An inherited method is named with the proxy class that is used.
+# @required: if one is missing, load, unload and reload stay off. @optional: only the named cleanup or option is lost.
+
+@required
+field static com.velocitypowered.proxy.plugin.PluginClassLoader loaders Set
+method com.velocitypowered.proxy.plugin.PluginClassLoader findLoadedClass (String) Class
+ctor com.velocitypowered.proxy.plugin.PluginClassLoader (URL[])
+method com.velocitypowered.proxy.plugin.PluginClassLoader addToClassloaders () void
+method com.velocitypowered.proxy.plugin.VelocityPluginManager registerPlugin (PluginContainer) void
+field com.velocitypowered.proxy.plugin.VelocityPluginManager pluginsById Map
+field com.velocitypowered.proxy.plugin.VelocityPluginManager pluginInstances Map
+field com.velocitypowered.proxy.plugin.VelocityPluginManager plugins Set
+setter com.velocitypowered.proxy.plugin.VelocityPluginManager pluginInstances Map
+ctor com.velocitypowered.proxy.plugin.loader.java.JavaPluginLoader (ProxyServer,Path)
+method com.velocitypowered.proxy.plugin.loader.java.JavaPluginLoader loadCandidate (Path) PluginDescription
+method com.velocitypowered.proxy.plugin.loader.java.JavaPluginLoader createDescription (JavaVelocityPluginDescriptionCandidate,Class) VelocityPluginDescription
+method com.velocitypowered.proxy.plugin.loader.java.JavaPluginLoader createModule (PluginContainer) Module
+method com.velocitypowered.proxy.plugin.loader.java.JavaPluginLoader createPlugin (PluginContainer,Module[]) void
+ctor com.velocitypowered.proxy.plugin.loader.VelocityPluginContainer (PluginDescription)
+field com.velocitypowered.proxy.plugin.loader.VelocityPluginContainer service ExecutorService
+method com.velocitypowered.proxy.plugin.loader.VelocityPluginContainer hasExecutorService () boolean
+method com.velocitypowered.proxy.plugin.loader.VelocityPluginContainer setInstance (Object) void
+field static com.velocitypowered.proxy.plugin.virtual.VelocityVirtualPlugin INSTANCE VelocityVirtualPlugin
+method com.velocitypowered.proxy.event.VelocityEventManager registerInternally (PluginContainer,Object) void
+method com.velocitypowered.proxy.event.VelocityEventManager fire (CompletableFuture,Object,int,boolean,HandlerRegistration[]) void
+method com.velocitypowered.proxy.event.VelocityEventManager bakeHandlers (Class) HandlersCache
+field com.velocitypowered.proxy.event.VelocityEventManager handlersByType ListMultimap
+field com.velocitypowered.proxy.event.VelocityEventManager handlersCache LoadingCache
+field com.velocitypowered.proxy.event.VelocityEventManager untargetedMethodHandlers LoadingCache
+field com.velocitypowered.proxy.event.VelocityEventManager eventTypeTracker EventTypeTracker
+field com.velocitypowered.proxy.event.VelocityEventManager$HandlersCache handlers HandlerRegistration[]
+ctor com.velocitypowered.proxy.event.VelocityEventManager$HandlerRegistration (PluginContainer,short,Class,Object,EventHandler,AsyncType)
+field com.velocitypowered.proxy.event.VelocityEventManager$HandlerRegistration plugin PluginContainer
+field com.velocitypowered.proxy.event.VelocityEventManager$HandlerRegistration order short
+field com.velocitypowered.proxy.event.VelocityEventManager$HandlerRegistration eventType Class
+field com.velocitypowered.proxy.event.VelocityEventManager$HandlerRegistration handler EventHandler
+field com.velocitypowered.proxy.event.VelocityEventManager$HandlerRegistration asyncType AsyncType
+field com.velocitypowered.proxy.event.VelocityEventManager$HandlerRegistration instance Object
+field com.velocitypowered.proxy.event.EventTypeTracker friends ConcurrentMap
+field com.velocitypowered.proxy.command.VelocityCommandManager commandMetas Map
+field com.velocitypowered.proxy.command.VelocityCommandManager dispatcher CommandDispatcher
+field com.velocitypowered.proxy.command.VelocityCommandManager lock ReadWriteLock
+field com.velocitypowered.proxy.command.brigadier.VelocityBrigadierCommandWrapper delegate Command
+method com.velocitypowered.proxy.command.brigadier.VelocityBrigadierCommandWrapper registrant () Object
+field com.velocitypowered.proxy.scheduler.VelocityScheduler tasksByPlugin Multimap
+field com.velocitypowered.proxy.scheduler.VelocityScheduler$VelocityTask future ScheduledFuture
+field com.velocitypowered.proxy.scheduler.VelocityScheduler$VelocityTask currentTaskThread Thread
+
+@optional
+setter com.velocitypowered.proxy.plugin.VelocityPluginManager pluginsById Map
+setter com.velocitypowered.proxy.plugin.VelocityPluginManager plugins Set
+field com.velocitypowered.proxy.event.VelocityEventManager handlerAdapters List
+field com.velocitypowered.proxy.event.CustomHandlerAdapter filter Predicate
+field com.velocitypowered.proxy.event.CustomHandlerAdapter validator BiConsumer
+field com.velocitypowered.proxy.event.CustomHandlerAdapter handlerBuilder Function
+field com.velocitypowered.proxy.util.VelocityChannelRegistrar identifierMap Map
+setter com.velocitypowered.proxy.util.VelocityChannelRegistrar identifierMap Map
+field com.velocitypowered.proxy.protocol.StateRegistry clientbound PacketRegistry
+field com.velocitypowered.proxy.protocol.StateRegistry serverbound PacketRegistry
+field com.velocitypowered.proxy.protocol.StateRegistry$PacketRegistry versions Map
+field com.velocitypowered.proxy.protocol.StateRegistry$PacketRegistry$ProtocolRegistry packetIdToSupplier IntObjectMap
+field com.velocitypowered.proxy.protocol.StateRegistry$PacketRegistry$ProtocolRegistry packetClassToId Object2IntMap
+setter com.velocitypowered.proxy.protocol.StateRegistry$PacketRegistry$ProtocolRegistry packetIdToSupplier IntObjectMap
+setter com.velocitypowered.proxy.protocol.StateRegistry$PacketRegistry$ProtocolRegistry packetClassToId Object2IntMap
+ctor io.netty.util.collection.IntObjectHashMap (int,float)
+ctor it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap (int,float)
+field com.velocitypowered.proxy.connection.client.ConnectedPlayer permissionFunction PermissionFunction
+field static com.velocitypowered.proxy.connection.client.ConnectedPlayer DEFAULT_PERMISSIONS PermissionProvider
+field com.velocitypowered.proxy.connection.client.ConnectedPlayer bossBars Set
+method com.velocitypowered.proxy.connection.client.ConnectedPlayer getConnection () MinecraftConnection
+field com.velocitypowered.proxy.console.VelocityConsole permissionFunction PermissionFunction
+method com.velocitypowered.proxy.connection.MinecraftConnection eventLoop () EventLoop
+method com.velocitypowered.proxy.connection.MinecraftConnection write (Object) ChannelFuture
+method com.velocitypowered.proxy.connection.MinecraftConnection isClosed () boolean
+method com.velocitypowered.proxy.connection.MinecraftConnection getProtocolVersion () ProtocolVersion
+method com.velocitypowered.proxy.connection.MinecraftConnection getChannel () Channel
+method com.velocitypowered.proxy.connection.MinecraftConnection getState () StateRegistry
+field com.velocitypowered.proxy.VelocityServer cm ConnectionManager
+field com.velocitypowered.proxy.network.ConnectionManager endpoints Multimap
+field com.velocitypowered.proxy.network.ConnectionManager serverChannelInitializer ServerChannelInitializerHolder
+field com.velocitypowered.proxy.network.ConnectionManager backendChannelInitializer BackendChannelInitializerHolder
+method com.velocitypowered.proxy.network.Endpoint getType () ListenerType
+field com.velocitypowered.proxy.network.ServerChannelInitializerHolder initializer ChannelInitializer
+field com.velocitypowered.proxy.network.BackendChannelInitializerHolder initializer ChannelInitializer
+method com.velocitypowered.proxy.command.VelocityCommandManager getInjector () CommandGraphInjector
+method com.velocitypowered.proxy.command.CommandGraphInjector inject (RootCommandNode,Object) void
+ctor com.velocitypowered.proxy.protocol.packet.AvailableCommandsPacket ()
+field com.velocitypowered.proxy.protocol.packet.AvailableCommandsPacket rootNode RootCommandNode
+method com.velocitypowered.proxy.protocol.packet.AvailableCommandsPacket encode (ByteBuf,Direction,ProtocolVersion) void
+method com.velocitypowered.proxy.protocol.packet.AvailableCommandsPacket decode (ByteBuf,Direction,ProtocolVersion) void
+method static io.netty.buffer.Unpooled buffer () ByteBuf
+method static io.netty.buffer.Unpooled wrappedBuffer (byte[]) ByteBuf
+method io.netty.buffer.ByteBuf readableBytes () int
+method io.netty.buffer.ByteBuf readBytes (byte[]) ByteBuf
+field static com.velocitypowered.proxy.protocol.ProtocolUtils$Direction CLIENTBOUND Direction
+method com.velocitypowered.proxy.config.VelocityConfiguration isAnnounceProxyCommands () boolean
+field static com.velocitypowered.proxy.adventure.ClickCallbackManager INSTANCE ClickCallbackManager
+field com.velocitypowered.proxy.adventure.ClickCallbackManager registrations Cache
+method com.velocitypowered.proxy.adventure.RegisteredCallback callback () ClickCallback
+field static com.google.inject.internal.util.StackTraceElements lineNumbersCache LoadingCache
+field net.kyori.adventure.bossbar.BossBarImpl listeners List
+ctor com.velocitypowered.proxy.command.registrar.SimpleCommandRegistrar (RootCommandNode,Lock)
+ctor com.velocitypowered.proxy.command.registrar.RawCommandRegistrar (RootCommandNode,Lock)
+method com.velocitypowered.proxy.command.registrar.SimpleCommandRegistrar register (CommandMeta,InvocableCommand) void
+method com.velocitypowered.proxy.command.registrar.RawCommandRegistrar register (CommandMeta,InvocableCommand) void
+ctor com.velocitypowered.proxy.command.VelocityCommandMeta$Builder (String)
+field com.velocitypowered.proxy.adventure.VelocityBossBarImplementation bar BossBar
+method it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap defaultReturnValue (int) void
+method it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap defaultReturnValue () int
+setter com.velocitypowered.proxy.event.VelocityEventManager handlerAdapters List
