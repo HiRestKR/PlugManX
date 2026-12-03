@@ -1,0 +1,369 @@
+# Server internals PlugManX Leaf uses. One member per line, compared by name and signature with the running server.
+# class <owner>
+# field <pub|priv> [static] <owner> <name> <Type>
+# method <pub|priv> [static] <owner> <name> (<Param>,...) <Return>      (simple type names; (*) = any overload, return not compared)
+# ctor <pub|priv> <owner> (<Param>,...)
+# priv = reached through a VarHandle or MethodHandle of check.Internals, whatever the real visibility is; pub = called directly.
+# @required: if one is missing, load, unload and reload stay off. @optional: only the named cleanup or option is lost.
+
+@required
+field priv io.papermc.paper.plugin.manager.PaperPluginManagerImpl instanceManager PaperPluginInstanceManager
+field priv io.papermc.paper.plugin.manager.PaperPluginInstanceManager plugins List
+field priv io.papermc.paper.plugin.manager.PaperPluginInstanceManager lookupNames Map
+field priv io.papermc.paper.plugin.manager.PaperPluginInstanceManager dependencyTree MetaDependencyTree
+field priv io.papermc.paper.plugin.entrypoint.dependency.MetaDependencyTree dependencies Set
+field priv io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner lifecycleEventTypes List
+field priv io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner blockPluginReloading boolean
+field priv io.papermc.paper.command.brigadier.PaperCommands invalid boolean
+field priv io.papermc.paper.threadedregions.EntityScheduler stateLock Object
+field priv io.papermc.paper.threadedregions.EntityScheduler oneTimeDelayed Long2ObjectOpenHashMap
+method priv io.papermc.paper.threadedregions.EntityScheduler$ScheduledTask run () Consumer
+method priv io.papermc.paper.threadedregions.EntityScheduler$ScheduledTask retired () Consumer
+field priv io.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler stateLock Object
+field priv io.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler tasksByDeadline Long2ObjectOpenHashMap
+field priv org.bukkit.craftbukkit.entity.CraftPlayer invertedVisibilityEntities Map
+field priv org.bukkit.craftbukkit.entity.CraftPlayer conversationTracker ConversationTracker
+method priv org.bukkit.craftbukkit.entity.CraftPlayer hideEntity0 (Plugin,Entity) void
+field priv org.bukkit.craftbukkit.command.CraftConsoleCommandSender conversationTracker ConversationTracker
+field priv org.bukkit.craftbukkit.conversations.ConversationTracker conversationQueue LinkedList
+field priv io.papermc.paper.adventure.providers.ClickCallbackProviderImpl$CallbackManager callbacks Map
+field priv io.papermc.paper.adventure.providers.ClickCallbackProviderImpl$CallbackManager queue Queue
+field priv io.papermc.paper.adventure.providers.ClickCallbackProviderImpl$StoredCallback callback Object
+field priv org.bukkit.craftbukkit.help.SimpleHelpMap helpTopics Map
+field priv org.bukkit.craftbukkit.help.SimpleHelpMap topicFactoryMap Map
+field priv org.bukkit.help.GenericCommandHelpTopic command Command
+field priv org.bukkit.help.IndexHelpTopic allTopics Collection
+field priv io.papermc.paper.command.brigadier.bukkit.BukkitCommandNode$BukkitBrigCommand command Command
+field priv static org.bukkit.event.HandlerList allLists ArrayList
+field priv static org.bukkit.configuration.serialization.ConfigurationSerialization aliases Map
+field priv org.bukkit.plugin.java.PluginClassLoader classes Map
+field priv org.bukkit.plugin.java.PluginClassLoader libraryLoader ClassLoader
+field priv io.papermc.paper.plugin.entrypoint.classloader.PaperPluginClassLoader libraryLoader URLClassLoader
+field priv org.bukkit.permissions.PermissibleBase attachments List
+field priv org.bukkit.craftbukkit.entity.CraftHumanEntity perm PermissibleBase
+field priv net.minecraft.world.entity.Mob goalSelector GoalSelector
+field priv io.papermc.paper.plugin.provider.type.paper.PaperPluginParent classLoader PaperPluginClassLoader
+field pub com.mojang.brigadier.tree.CommandNode wrappedCached CommandNode
+field pub com.mojang.brigadier.tree.CommandNode apiCommandMeta APICommandMeta
+method pub com.mojang.brigadier.tree.CommandNode removeCommand (String) void
+field pub com.mojang.brigadier.tree.CommandNode requirement Predicate
+method pub static io.papermc.paper.command.brigadier.bukkit.BukkitCommandNode of (String,Command) BukkitCommandNode
+field pub org.bukkit.plugin.SimplePluginManager permissions Map
+field pub org.bukkit.plugin.SimplePluginManager defaultPerms Map
+field pub net.minecraft.world.level.storage.SavedDataStorage cache Map
+field pub net.minecraft.world.level.saveddata.maps.MapItemSavedData mapView CraftMapView
+field pub net.minecraft.world.item.crafting.RecipeManager recipes RecipeMap
+field pub net.minecraft.world.item.crafting.RecipeMap byKey Map
+field pub net.minecraft.server.network.ServerCommonPacketListenerImpl packCallbacks Map
+field pub net.minecraft.server.MinecraftServer entitySchedulerTickList EntitySchedulerTickList
+method pub io.papermc.paper.plugin.manager.PaperPluginManagerImpl enablePlugin (Plugin) void
+class org.bukkit.craftbukkit.command.VanillaCommandWrapper
+method pub io.papermc.paper.command.brigadier.bukkit.BukkitCommandNode getBukkitCommand () Command
+class io.papermc.paper.command.brigadier.bukkit.BukkitCommandNode$BukkitBrigCommand
+method pub io.papermc.paper.command.brigadier.bukkit.BukkitBrigForwardingMap put (String,Command) Command
+method pub io.papermc.paper.command.brigadier.bukkit.BukkitBrigForwardingMap remove (Object) Command
+method pub org.bukkit.command.SimpleCommandMap register (String,Command) boolean
+method pub org.bukkit.command.SimpleCommandMap getKnownCommands () Map
+field pub static io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner INSTANCE LifecycleEventRunner
+method pub io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner callEvent (LifecycleEventType,PaperLifecycleEvent,Predicate) void
+method pub io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner unregisterAllEventHandlersFor (Plugin) void
+method pub io.papermc.paper.plugin.lifecycle.event.LifecycleEventRunner blocksPluginReloading () boolean
+field pub static io.papermc.paper.command.brigadier.PaperCommands INSTANCE PaperCommands
+method pub io.papermc.paper.command.brigadier.PaperCommands setValid () void
+method pub io.papermc.paper.command.brigadier.PaperCommands invalidate () void
+method pub io.papermc.paper.command.brigadier.PaperCommands getDispatcherInternal () CommandDispatcher
+field pub static io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents COMMANDS Prioritizable
+field pub static io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents TAGS TagEventTypeProvider
+field pub static io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents DATAPACK_DISCOVERY Prioritizable
+ctor pub io.papermc.paper.plugin.lifecycle.event.registrar.RegistrarEventImpl$ReloadableImpl (PaperRegistrar,Class,Cause)
+method pub org.bukkit.plugin.java.JavaPlugin registerCommand (String,String,Collection,BasicCommand) void
+method pub com.mojang.brigadier.tree.CommandNode getChildren () Collection
+method pub com.mojang.brigadier.tree.CommandNode getChild (String) CommandNode
+method pub com.mojang.brigadier.tree.CommandNode addChild (CommandNode) void
+method pub com.mojang.brigadier.tree.CommandNode getCommand () Command
+method pub com.mojang.brigadier.tree.CommandNode getRequirement () Predicate
+method pub com.mojang.brigadier.tree.CommandNode getRedirect () CommandNode
+method pub com.mojang.brigadier.tree.ArgumentCommandNode getCustomSuggestions () SuggestionProvider
+field pub static io.papermc.paper.tag.PaperTagListenerManager INSTANCE PaperTagListenerManager
+method pub io.papermc.paper.plugin.entrypoint.classloader.PaperPluginClassLoader close () void
+method pub io.papermc.paper.plugin.entrypoint.classloader.PaperPluginClassLoader refreshClassloaderDependencyTree (DependencyContext) void
+method pub io.papermc.paper.plugin.entrypoint.classloader.PaperPluginClassLoader getGroup () PluginClassLoaderGroup
+method pub org.bukkit.plugin.java.PluginClassLoader close () void
+method pub io.papermc.paper.plugin.provider.configuration.PaperPluginMeta getServerDependencies () Map
+method pub io.papermc.paper.plugin.provider.configuration.PaperPluginMeta hasOpenClassloader () boolean
+method pub org.bukkit.plugin.SimpleServicesManager unregisterAll (Plugin) void
+method pub org.bukkit.plugin.messaging.StandardMessenger unregisterIncomingPluginChannel (Plugin) void
+method pub org.bukkit.plugin.messaging.StandardMessenger unregisterOutgoingPluginChannel (Plugin) void
+method pub io.papermc.paper.plugin.manager.PaperPluginManagerImpl addPermissions (List) void
+method pub io.papermc.paper.plugin.manager.PaperPluginManagerImpl getPermission (String) Permission
+method pub io.papermc.paper.plugin.manager.PaperPluginManagerImpl removePermission (String) void
+method pub org.bukkit.craftbukkit.CraftServer removeRecipes (Iterable) boolean
+method pub org.bukkit.craftbukkit.CraftServer updateRecipes () void
+method pub org.bukkit.craftbukkit.CraftServer getHelpMap () HelpMap
+field pub org.bukkit.craftbukkit.CraftServer paperPluginManager PaperPluginManagerImpl
+method pub org.bukkit.craftbukkit.scheduler.CraftScheduler cancelTasks (Plugin) void
+method pub org.bukkit.craftbukkit.scheduler.CraftScheduler getActiveWorkers () List
+method pub io.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler cancelTasks (Plugin) void
+method pub io.papermc.paper.threadedregions.scheduler.FoliaAsyncScheduler cancelTasks (Plugin) void
+method pub io.papermc.paper.threadedregions.EntityScheduler$EntitySchedulerTickList getAllSchedulers () EntityScheduler[]
+method pub org.bukkit.craftbukkit.CraftWorld removePluginChunkTickets (Plugin) void
+method pub org.bukkit.craftbukkit.CraftWorld getBlockMetadata () BlockMetadataStore
+method pub org.bukkit.craftbukkit.CraftWorld getGenerator () ChunkGenerator
+method pub org.bukkit.craftbukkit.CraftWorld getBiomeProvider () BiomeProvider
+method pub org.bukkit.craftbukkit.CraftWorld getPopulators () List
+method pub org.bukkit.craftbukkit.entity.CraftPlayer showEntity (Plugin,Entity) void
+method pub org.bukkit.craftbukkit.entity.CraftPlayer hideEntity (Plugin,Entity) void
+method pub org.bukkit.craftbukkit.entity.CraftPlayer updateCommands () void
+method pub org.bukkit.craftbukkit.CraftServer getEntityMetadata () EntityMetadataStore
+method pub org.bukkit.craftbukkit.CraftServer getPlayerMetadata () PlayerMetadataStore
+method pub org.bukkit.craftbukkit.CraftServer getWorldMetadata () WorldMetadataStore
+method pub org.bukkit.metadata.MetadataStoreBase removeAll (Plugin) void
+method pub org.bukkit.conversations.ConversationContext getPlugin () Plugin
+field pub static io.papermc.paper.adventure.providers.ClickCallbackProviderImpl ADVENTURE_CLICK_MANAGER AdventureClick
+field pub static io.papermc.paper.adventure.providers.ClickCallbackProviderImpl DIALOG_CLICK_MANAGER DialogClickManager
+method pub org.bukkit.craftbukkit.map.CraftMapView getRenderers () List
+method pub org.bukkit.craftbukkit.map.CraftMapView removeRenderer (MapRenderer) boolean
+method pub org.bukkit.craftbukkit.entity.CraftHumanEntity getOpenInventory () InventoryView
+method pub org.bukkit.craftbukkit.entity.CraftHumanEntity closeInventory (Reason) void
+method pub org.bukkit.craftbukkit.entity.CraftHumanEntity closeInventory () void
+method pub org.bukkit.craftbukkit.inventory.CraftInventory getHolder (boolean) InventoryHolder
+method pub static org.bukkit.event.HandlerList unregisterAll (Plugin) void
+method pub org.bukkit.event.HandlerList getRegisteredListeners () RegisteredListener[]
+method pub org.bukkit.plugin.RegisteredListener getPlugin () Plugin
+method pub net.minecraft.world.entity.ai.goal.GoalSelector getAvailableGoals () Set
+method pub net.minecraft.world.entity.ai.goal.GoalSelector removeGoal (Goal) void
+field pub net.minecraft.world.entity.Mob targetSelector GoalSelector
+method pub com.destroystokyo.paper.entity.ai.PaperCustomGoal getHandle () Goal
+method pub static io.papermc.paper.network.ChannelInitializeListenerHolder getListeners () Map
+method pub static io.papermc.paper.network.ChannelInitializeListenerHolder removeListener (Key) ChannelInitializeListener
+method pub static net.kyori.adventure.translation.GlobalTranslator translator () GlobalTranslator
+method pub net.kyori.adventure.translation.GlobalTranslator sources () Iterable
+method pub net.kyori.adventure.translation.GlobalTranslator removeSource (Translator) boolean
+method pub net.kyori.adventure.translation.Translator name () Key
+method pub static io.papermc.paper.plugin.manager.PaperPluginManagerImpl getInstance () PaperPluginManagerImpl
+method pub io.papermc.paper.plugin.manager.PaperPluginManagerImpl disablePlugin (Plugin) void
+method pub io.papermc.paper.plugin.manager.PaperPluginManagerImpl loadPlugin (Plugin) void
+method pub static io.papermc.paper.plugin.provider.classloader.PaperClassLoaderStorage instance () PaperClassLoaderStorage
+method pub io.papermc.paper.plugin.provider.classloader.PaperClassLoaderStorage unregisterClassloader (ConfiguredPluginClassLoader) void
+method pub io.papermc.paper.threadedregions.scheduler.ScheduledTask getOwningPlugin () Plugin
+method pub io.papermc.paper.threadedregions.scheduler.ScheduledTask cancel () CancelledState
+method pub static net.minecraft.server.MinecraftServer getServer () MinecraftServer
+method pub net.minecraft.server.MinecraftServer getCommands () Commands
+method pub net.minecraft.commands.Commands getDispatcher () CommandDispatcher
+method pub io.papermc.paper.command.brigadier.APICommandMeta pluginMeta () PluginMeta
+method pub static io.papermc.paper.command.brigadier.PaperBrigadier copyLiteral (String,LiteralCommandNode) LiteralCommandNode
+class org.bukkit.command.PluginIdentifiableCommand
+class org.bukkit.craftbukkit.help.CommandAliasHelpTopic
+field pub static io.papermc.paper.plugin.entrypoint.LaunchEntryPointHandler INSTANCE LaunchEntryPointHandler
+method pub io.papermc.paper.plugin.entrypoint.LaunchEntryPointHandler get (Entrypoint) ProviderStorage
+method pub io.papermc.paper.plugin.entrypoint.LaunchEntryPointHandler register (Entrypoint,PluginProvider) void
+field pub static io.papermc.paper.plugin.entrypoint.Entrypoint PLUGIN Entrypoint
+field pub static io.papermc.paper.plugin.entrypoint.Entrypoint BOOTSTRAPPER Entrypoint
+method pub io.papermc.paper.plugin.storage.ProviderStorage getRegisteredProviders () Iterable
+method pub io.papermc.paper.plugin.provider.PluginProvider getMeta () PluginMeta
+method pub io.papermc.paper.plugin.provider.PluginProvider createInstance () Object
+method pub io.papermc.paper.plugin.provider.PluginProvider validateDependencies (DependencyContext) List
+method pub io.papermc.paper.plugin.entrypoint.dependency.MetaDependencyTree getGraph () MutableGraph
+method pub io.papermc.paper.plugin.entrypoint.dependency.MetaDependencyTree add (PluginMeta) void
+method pub io.papermc.paper.plugin.lifecycle.event.types.AbstractLifecycleEventType removeMatching (Predicate) void
+method pub io.papermc.paper.plugin.lifecycle.event.types.AbstractLifecycleEventType forEachHandler (LifecycleEvent,Consumer,Predicate) void
+method pub io.papermc.paper.plugin.lifecycle.event.types.AbstractLifecycleEventType blocksReloading (LifecycleEventOwner) boolean
+method pub io.papermc.paper.plugin.lifecycle.event.types.AbstractLifecycleEventType$RegisteredHandler owner () LifecycleEventOwner
+method pub org.bukkit.entity.Entity isVisibleByDefault () boolean
+method pub static org.bukkit.Bukkit updateRecipes () void
+method pub org.bukkit.permissions.PermissionAttachment remove () boolean
+method pub org.bukkit.permissions.PermissionAttachment getPlugin () Plugin
+method pub static io.papermc.paper.plugin.provider.type.PluginFileType guessType (JarFile) PluginFileType
+method pub io.papermc.paper.plugin.provider.type.PluginFileType getConfig (JarFile) PluginMeta
+method pub io.papermc.paper.plugin.provider.type.PluginFileType register (EntrypointHandler,JarFile,Path) Object
+class io.papermc.paper.registry.event.type.RegistryLifecycleEventType
+class io.papermc.paper.registry.event.type.RegistryEntryAddEventTypeImpl
+method pub io.papermc.paper.plugin.lifecycle.event.types.LifecycleEventType name () String
+method pub io.papermc.paper.plugin.provider.classloader.ConfiguredPluginClassLoader getGroup () PluginClassLoaderGroup
+class io.papermc.paper.plugin.provider.type.paper.PaperPluginParent
+method pub io.papermc.paper.plugin.provider.configuration.PaperPluginMeta getLoader () String
+method pub io.papermc.paper.plugin.provider.configuration.PaperPluginMeta getBootstrapDependencies () Map
+method pub io.papermc.paper.plugin.provider.configuration.type.DependencyConfiguration load () LoadOrder
+method pub io.papermc.paper.plugin.provider.configuration.type.DependencyConfiguration required () Boolean
+method pub io.papermc.paper.plugin.provider.configuration.type.DependencyConfiguration joinClasspath () Boolean
+method pub io.papermc.paper.plugin.provider.configuration.PaperPluginMeta getBootstrapper () String
+method pub org.bukkit.plugin.PluginDescriptionFile getPaperPluginLoader () String
+ctor pub io.papermc.paper.plugin.loader.PaperClasspathBuilder (PluginProviderContext)
+method pub io.papermc.paper.plugin.loader.PaperClasspathBuilder buildLibraryPaths () List
+method pub static io.papermc.paper.plugin.bootstrap.PluginProviderContextImpl create (PluginMeta,ComponentLogger,Path) PluginProviderContextImpl
+method pub static io.papermc.paper.plugin.provider.util.ProviderUtil loadClass (String,Class,ClassLoader) Object
+method pub org.bukkit.plugin.RegisteredListener callEvent (Event) void
+class io.papermc.paper.plugin.entrypoint.EntrypointHandler
+ctor pub io.papermc.paper.plugin.entrypoint.dependency.BootstrapMetaDependencyTree ()
+method pub io.papermc.paper.plugin.entrypoint.dependency.DependencyContextHolder setContext (DependencyContext) void
+method pub static io.papermc.paper.plugin.bootstrap.PluginBootstrapContextImpl create (PluginProvider,Path) PluginBootstrapContextImpl
+method pub io.papermc.paper.plugin.bootstrap.PluginBootstrapContextImpl lockLifecycleEventRegistration () void
+method pub static io.papermc.paper.plugin.PluginInitializerManager instance () PluginInitializerManager
+method pub io.papermc.paper.plugin.PluginInitializerManager pluginDirectoryPath () Path
+method pub io.papermc.paper.plugin.bootstrap.PluginBootstrap bootstrap (BootstrapContext) void
+class org.bukkit.command.FormattedCommandAlias
+class org.bukkit.event.server.PluginEnableEvent
+class org.bukkit.event.server.ServerLoadEvent
+class io.papermc.paper.event.server.ServerResourcesReloadedEvent
+method pub org.bukkit.Server allowPausing (Plugin,boolean) void
+method pub io.papermc.paper.plugin.entrypoint.classloader.group.PaperPluginClassLoaderStorage getGlobalGroup () GlobalPluginClassLoaderGroup
+method pub io.papermc.paper.plugin.entrypoint.classloader.group.PaperPluginClassLoaderStorage getGroups () List
+method pub io.papermc.paper.plugin.provider.classloader.ConfiguredPluginClassLoader getConfiguration () PluginMeta
+method pub io.papermc.paper.plugin.entrypoint.dependency.MetaDependencyTree remove (PluginMeta) void
+method pub io.papermc.paper.plugin.provider.type.spigot.SpigotPluginProvider createInstance () JavaPlugin
+method pub static io.papermc.paper.ServerBuildInfo buildInfo () ServerBuildInfo
+method pub org.bukkit.plugin.java.JavaPlugin setEnabled (boolean) void
+method pub io.papermc.paper.plugin.provider.classloader.ConfiguredPluginClassLoader close () void
+class io.papermc.paper.threadedregions.scheduler.FoliaGlobalRegionScheduler
+method pub io.papermc.paper.command.brigadier.APICommandMeta aliases () List
+field priv io.papermc.paper.plugin.manager.PaperPluginManagerImpl permissionManager PermissionManager
+field pub org.bukkit.craftbukkit.command.ServerCommandSender perm PermissibleBase
+
+method pub com.mojang.brigadier.tree.CommandNode getName () String
+method pub com.mojang.brigadier.tree.ArgumentCommandNode getType () ArgumentType
+method pub io.papermc.paper.command.brigadier.ApiMirrorRootNode getDispatcher () CommandDispatcher
+method pub org.bukkit.command.PluginIdentifiableCommand getPlugin () Plugin
+method pub org.bukkit.plugin.Plugin getPluginMeta () PluginMeta
+ctor pub org.bukkit.command.FormattedCommandAlias (String,String[])
+method pub org.bukkit.Server getCommandAliases () Map
+method pub org.bukkit.entity.Player updateCommands () void
+method pub org.bukkit.OfflinePlayer isOnline () boolean
+method pub org.bukkit.entity.Entity getUniqueId () UUID
+method pub org.bukkit.help.HelpMap addTopic (HelpTopic) void
+ctor pub org.bukkit.help.GenericCommandHelpTopic (Command)
+ctor pub org.bukkit.help.IndexHelpTopic (String,String,String,Collection,String)
+ctor pub org.bukkit.craftbukkit.help.CommandAliasHelpTopic (String,String,HelpMap)
+method pub static org.bukkit.help.HelpTopicComparator helpTopicComparatorInstance () HelpTopicComparator
+method pub static org.bukkit.Bukkit getCommandMap () CommandMap
+method pub static org.bukkit.Bukkit getHelpMap () HelpMap
+method pub org.bukkit.command.CommandMap getCommand (String) Command
+method pub org.bukkit.command.PluginCommand getExecutor () CommandExecutor
+
+@optional
+method priv net.minecraft.core.Holder$Reference bindValue (Object) void
+method priv net.minecraft.core.Holder$Reference bindTags (Collection) void
+method pub net.minecraft.core.Holder$Reference bindComponents (DataComponentMap) void
+field priv net.minecraft.core.MappedRegistry frozen boolean
+field priv net.minecraft.core.MappedRegistry temporaryUnfrozenMap Map
+field priv io.papermc.paper.threadedregions.EntityScheduler currentlyExecuting ArrayDeque
+field priv org.bukkit.craftbukkit.scheduler.CraftScheduler asyncScheduler CraftScheduler
+method pub net.minecraft.world.item.crafting.RecipeManager getLearnableRecipes () Collection
+method priv org.bukkit.craftbukkit.scheduler.CraftScheduler addTask (CraftTask) void
+ctor priv org.bukkit.craftbukkit.scheduler.CraftTask (Object)
+method pub io.papermc.paper.command.brigadier.PaperCommands setDispatcher (Commands,CommandBuildContext) void
+method pub io.papermc.paper.command.brigadier.PaperCommands getBuildContext () CommandBuildContext
+field pub static io.papermc.paper.registry.PaperRegistryListenerManager INSTANCE PaperRegistryListenerManager
+method pub io.papermc.paper.registry.PaperRegistryListenerManager getRegistryComposeEventType (RegistryEventProvider) Prioritizable
+method pub io.papermc.paper.registry.event.RegistryEventProvider compose () Prioritizable
+method pub io.papermc.paper.registry.event.RegistryEventProvider entryAdd () RegistryEntryAddEventType
+class io.papermc.paper.registry.event.RegistryEvents
+ctor pub io.papermc.paper.plugin.entrypoint.classloader.PaperSimplePluginClassLoader (Path,JarFile,PluginMeta,ClassLoader)
+ctor pub org.bukkit.plugin.java.LibraryLoader (Logger)
+method pub org.bukkit.plugin.java.LibraryLoader createLoader (PluginDescriptionFile,List) ClassLoader
+ctor pub org.bukkit.plugin.java.PluginClassLoader (ClassLoader,PluginDescriptionFile,File,File,ClassLoader,JarFile,DependencyContext)
+method pub static io.papermc.paper.FeatureHooks flushAsyncAppenders () void
+method pub static net.minecraft.server.commands.ReloadCommand reload (MinecraftServer) void
+method pub net.minecraft.server.MinecraftServer getPackRepository () PackRepository
+method pub net.minecraft.server.packs.repository.PackRepository reload (boolean) void
+method pub net.minecraft.server.MinecraftServer reloadResources (Collection,Cause) CompletableFuture
+method pub net.minecraft.server.MinecraftServer getResourceManager () ResourceManager
+method pub net.minecraft.server.MinecraftServer getRecipeManager () RecipeManager
+method pub net.minecraft.world.item.crafting.RecipeManager finalizeRecipeLoading () void
+method pub static net.minecraft.util.FileSystemUtil safeGetPath (URI) Path
+ctor pub io.papermc.paper.registry.event.RegistryComposeEventImpl (RegistryKey,WritableRegistry,Conversions)
+method pub static io.papermc.paper.registry.data.util.Conversions global () Conversions
+ctor pub io.papermc.paper.registry.PaperRegistryBuilderFactory (ResourceKey,Conversions,Filler,Function)
+method pub io.papermc.paper.registry.WritableCraftRegistry register (TypedKey,Consumer,Conversions) void
+class io.papermc.paper.registry.event.WritableRegistry
+class io.papermc.paper.registry.PaperRegistries
+method pub net.minecraft.core.MappedRegistry freeze () Registry
+method pub io.papermc.paper.connection.PlayerGameConnection reenterConfiguration () void
+method pub io.papermc.paper.plugin.entrypoint.classloader.group.SimpleListPluginClassLoaderGroup getClassLoaders () List
+field pub org.bukkit.craftbukkit.entity.CraftEntity taskScheduler EntityScheduler
+class io.papermc.paper.threadedregions.scheduler.FoliaEntityScheduler
+field priv io.papermc.paper.plugin.entrypoint.classloader.group.SimpleListPluginClassLoaderGroup classloaders List
+method pub io.papermc.paper.plugin.entrypoint.classloader.group.LockingClassLoaderGroup getParent () PluginClassLoaderGroup
+class io.papermc.paper.plugin.entrypoint.classloader.group.StaticPluginClassLoaderGroup
+field priv net.minecraft.core.MappedRegistry componentLookup DataComponentLookup
+field priv net.minecraft.core.MappedRegistry byId ObjectList
+ctor pub net.minecraft.core.component.DataComponentLookup (Iterable)
+method pub net.minecraft.core.MappedRegistry componentLookup () DataComponentLookup
+field priv net.minecraft.server.network.ServerConnectionListener pendingConnections Queue
+method pub net.minecraft.server.MinecraftServer getConnection () ServerConnectionListener
+method pub net.minecraft.server.network.ServerConnectionListener getConnections () List
+method pub net.minecraft.server.MinecraftServer getPlayerList () PlayerList
+method pub net.minecraft.server.players.PlayerList getPlayerCount () int
+method pub net.minecraft.world.item.crafting.RecipeHolder runtimeAddedRecipe () boolean
+field pub static net.minecraft.commands.Commands COMMAND_SENDING_POOL ExecutorService
+field pub static io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent$Cause INITIAL Cause
+method pub static org.bukkit.Bukkit getCommandAliases () Map
+field priv com.mojang.brigadier.tree.CommandNode command Command
+method pub com.mojang.brigadier.tree.CommandNode getRedirectModifier () RedirectModifier
+method pub org.bukkit.entity.Player isConnected () boolean
+method pub static org.bukkit.Bukkit getServer () Server
+ctor pub org.bukkit.craftbukkit.help.HelpYamlReader (Server)
+method pub org.bukkit.craftbukkit.help.HelpYamlReader getIgnoredPlugins () List
+method pub org.bukkit.craftbukkit.help.HelpYamlReader getTopicAmendments () List
+method pub org.bukkit.craftbukkit.help.HelpTopicAmendment getTopicName () String
+method pub org.bukkit.craftbukkit.help.HelpTopicAmendment getShortText () String
+method pub org.bukkit.craftbukkit.help.HelpTopicAmendment getFullText () String
+method pub org.bukkit.craftbukkit.help.HelpTopicAmendment getPermission () String
+method pub org.bukkit.help.HelpTopic amendTopic (String,String) void
+method pub org.bukkit.help.HelpTopic amendCanSee (String) void
+field priv io.papermc.paper.threadedregions.scheduler.FoliaAsyncScheduler tasks Set
+method priv org.bukkit.plugin.java.PluginClassLoader findLoadedClass (String) Class
+method priv io.papermc.paper.plugin.entrypoint.classloader.PaperPluginClassLoader findLoadedClass (String) Class
+field priv static org.bukkit.craftbukkit.entity.CraftPlayer pluginWeakReferences WeakHashMap
+method pub net.minecraft.server.MinecraftServer getDataStorage () SavedDataStorage
+method pub net.minecraft.network.Connection getPacketListener () PacketListener
+field priv org.bukkit.plugin.messaging.StandardMessenger outgoingByPlugin Map
+field pub net.minecraft.network.Connection channel Channel
+field priv net.minecraft.core.MappedRegistry toId Reference2IntMap
+field priv net.minecraft.core.MappedRegistry byValue Map
+field priv net.minecraft.core.MappedRegistry byKey Map
+field priv net.minecraft.core.MappedRegistry byLocation Map
+field priv net.minecraft.core.MappedRegistry registrationInfos Map
+field priv net.minecraft.core.MappedRegistry registryLifecycle Lifecycle
+method pub net.minecraft.core.MappedRegistry register (ResourceKey,Object,RegistrationInfo) Reference
+method pub net.minecraft.core.MappedRegistry registryLifecycle () Lifecycle
+field pub static net.minecraft.resources.RegistryDataLoader WORLD_REGISTRIES List
+method pub net.minecraft.resources.RegistryDataLoader$RegistryData elementCodec () Codec
+field pub io.papermc.paper.registry.PaperRegistryListenerManager composeEventType RegistryEventMap
+field pub io.papermc.paper.registry.PaperRegistryListenerManager valueAddEventTypes RegistryEventMap
+method pub io.papermc.paper.registry.event.RegistryEventMap hasHandlers (RegistryKey) boolean
+method pub io.papermc.paper.registry.event.RegistryEventMap getEventType (RegistryKey) LifecycleEventType
+method pub static io.papermc.paper.registry.PaperRegistries getEntry (ResourceKey) RegistryEntry
+method pub net.minecraft.server.MinecraftServer reloadableRegistries () Holder
+field priv org.bukkit.craftbukkit.CraftRegistry cache Map
+field priv net.minecraft.server.packs.PathPackResources root Path
+field priv net.minecraft.server.packs.OverlayedPackResources primaryPackMetadataResources PackMetadataResources
+method pub net.minecraft.server.packs.repository.PackRepository setSelected (Collection,boolean) void
+method pub net.minecraft.server.packs.repository.PackRepository getSelectedIds () Collection
+method pub net.minecraft.server.packs.repository.PackRepository getAvailablePacks () Collection
+method pub net.minecraft.server.packs.repository.Pack openMetadata () PackMetadataResources
+method pub net.minecraft.server.packs.resources.ResourceManager listPacks () Stream
+method pub net.minecraft.world.item.crafting.RecipeMap addRecipe (RecipeHolder) void
+method pub net.minecraft.world.item.crafting.RecipeMap removeRecipe (ResourceKey) boolean
+method pub org.bukkit.craftbukkit.help.SimpleHelpMap initializeGeneralTopics () void
+method pub org.bukkit.craftbukkit.help.SimpleHelpMap initializeCommands () void
+method pub net.minecraft.network.Connection isConnecting () boolean
+field priv org.bukkit.plugin.java.PluginClassLoader jar JarFile
+field priv io.papermc.paper.plugin.entrypoint.classloader.PaperSimplePluginClassLoader jar JarFile
+field pub org.bukkit.craftbukkit.CraftServer minimumAPI ApiVersion
+method pub org.bukkit.craftbukkit.util.ApiVersion getVersionString () String
+field pub static org.bukkit.craftbukkit.util.ApiVersion CURRENT ApiVersion
+field priv net.minecraft.server.MinecraftServer resources ReloadableResources
+field priv net.minecraft.server.MinecraftServer$ReloadableResources managers ReloadableServerResources
+method pub net.minecraft.server.ReloadableServerResources updateComponentsAndStaticRegistryTags () void
+method pub net.minecraft.server.ReloadableServerResources getFunctionLibrary () ServerFunctionLibrary
+method pub net.minecraft.server.ServerFunctionManager replaceLibrary (ServerFunctionLibrary) void
+method pub net.minecraft.server.MinecraftServer getFunctions () ServerFunctionManager
+method pub net.minecraft.server.MinecraftServer getStructureTemplateManager () StructureTemplateManager
+method pub net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager onResourceManagerReload (ResourceManager) void
+method pub static org.bukkit.craftbukkit.block.data.CraftBlockData reloadCache () void
+method pub net.minecraft.server.MinecraftServer managedBlock (BooleanSupplier) void
+method pub net.minecraft.server.players.PlayerList reloadResources () void
+field pub net.minecraft.world.item.crafting.RecipeMap byType Multimap
+field pub static net.minecraft.world.item.crafting.Recipe DIRECT_CODEC Codec
+field pub net.minecraft.world.item.crafting.Ingredient values HolderSet
+field pub net.minecraft.world.item.crafting.Ingredient stackPredicate Predicate
