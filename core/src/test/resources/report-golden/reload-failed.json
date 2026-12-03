@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "id": "20261130-063012-418",
+  "at": "2026-11-30T06:30:12.417Z",
+  "op": "RELOAD",
+  "subject": "Foo",
+  "success": false,
+  "rolledBack": true,
+  "plan": {
+    "op": "RELOAD",
+    "targets": [
+      "Foo"
+    ],
+    "all": false,
+    "options": {
+      "data": false,
+      "force": false,
+      "dependents": "LINKED"
+    },
+    "unloadOrder": [
+      "Foo"
+    ],
+    "loadOrder": [
+      "Foo"
+    ],
+    "jars": [
+      {
+        "plugin": "Foo",
+        "file": "plugins/p0.jar"
+      }
+    ],
+    "findings": [],
+    "skipped": [],
+    "risks": [],
+    "fingerprint": "fp-RELOAD"
+  },
+  "outcomes": [
+    {
+      "plugin": "Foo",
+      "outcome": "RESTORED"
+    }
+  ],
+  "skipped": [],
+  "failures": [
+    {
+      "step": "LOAD",
+      "plugin": "Foo",
+      "message": "NoSuchMethodError: \"x\" <init>",
+      "residues": [
+        "task 12 still runs"
+      ],
+      "crashDump": "crash/Foo-1.txt"
+    }
+  ],
+  "notApplied": [
+    {
+      "plugin": "Foo",
+      "feature": "RECIPES",
+      "support": "WORKS",
+      "evidence": "Foo.jar!/recipes"
+    }
+  ],
+  "cleaned": [
+    {
+      "what": "tasks",
+      "count": 2
+    }
+  ],
+  "residues": [
+    "class loader of Foo still open"
+  ],
+  "resent": 0,
+  "resendSkipped": 0,
+  "timing": {
+    "ownMainMs": 62.5,
+    "pluginMs": 0.0,
+    "asyncMs": 0.0,
+    "waitMs": 0.0,
+    "lockMs": 0.0,
+    "eventLoopMs": 0.0,
+    "slow": true,
+    "steps": [
+      {
+        "step": "DISABLE",
+        "plugin": "Foo",
+        "pluginCode": false,
+        "mainNanos": 3000000,
+        "asyncNanos": 0,
+        "waitNanos": 0,
+        "lockNanos": 0,
+        "eventLoopNanos": 0,
+        "slow": false
+      },
+      {
+        "step": "LOAD",
+        "plugin": "Foo",
+        "pluginCode": false,
+        "mainNanos": 55000000,
+        "asyncNanos": 0,
+        "waitNanos": 0,
+        "lockNanos": 0,
+        "eventLoopNanos": 0,
+        "slow": true
+      },
+      {
+        "step": "ROLLBACK",
+        "plugin": "Foo",
+        "pluginCode": false,
+        "mainNanos": 4500000,
+        "asyncNanos": 0,
+        "waitNanos": 0,
+        "lockNanos": 0,
+        "eventLoopNanos": 0,
+        "slow": false
+      }
+    ]
+  },
+  "leaks": [
+    {
+      "plugin": "Foo",
+      "version": "1.0",
+      "verdict": "COLLECTED",
+      "seconds": 12,
+      "holders": []
+    },
+    {
+      "plugin": "Bar",
+      "version": "2.1",
+      "verdict": "WAITING",
+      "seconds": 30,
+      "holders": [
+        {
+          "where": "thread pool-3",
+          "detail": "Bar-worker",
+          "certain": true
+        }
+      ]
+    },
+    {
+      "plugin": "Baz",
+      "version": "0.9",
+      "verdict": "SUSPECT",
+      "seconds": 600,
+      "holders": [
+        {
+          "where": "static field",
+          "detail": "Api.INSTANCE",
+          "certain": false
+        }
+      ]
+    }
+  ]
+}

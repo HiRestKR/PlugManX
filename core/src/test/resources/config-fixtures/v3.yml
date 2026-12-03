@@ -1,0 +1,13 @@
+ignored-plugins: [ PlugMan,PlugManX,ViaVersion,PacketEvents ]
+notify-on-broken-command-removal: true
+auto-load:
+  enabled: true
+  check-every-seconds: 10
+auto-unload:
+  enabled: false
+  check-every-seconds: 10
+auto-reload:
+  enabled: false
+  check-every-seconds: 10
+showPaperWarning: false
+version: 3

@@ -1,0 +1,25 @@
+---
+ignored-plugins:
+- "PlugMan"
+- "PlugManX"
+- "ExampleCore"
+notify-on-broken-command-removal: true
+auto-load:
+  enabled: true
+  check-every-seconds: 10
+auto-unload:
+  enabled: false
+  check-every-seconds: 10
+auto-reload:
+  enabled: false
+  check-every-seconds: 10
+showPaperWarning: true
+paperReloadDebug: false
+reloadDependentsMode: "REQUIRED_ONLY"
+version: 5
+exampleOwnKey:
+  list:
+  - 1
+  - "two: three"
+  empty: null
+"키 #1": "값 & 'x'"

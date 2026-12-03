@@ -1,0 +1,19 @@
+ignored-plugins: [ PlugMan,PlugManX,PlugManVelocity,exampleproxy ]
+notify-on-broken-command-removal: true
+auto-load:
+  enabled: true
+  check-every-seconds: 10
+auto-unload:
+  enabled: false
+  check-every-seconds: 10
+auto-reload:
+  enabled: false
+  check-every-seconds: 10
+showVelocityWarning: false
+velocityReloadDebug: true
+velocityDevMode: true
+velocityCrashDumps: false
+velocityDevTestFunctions: true
+
+# Do not change this value
+version: 6

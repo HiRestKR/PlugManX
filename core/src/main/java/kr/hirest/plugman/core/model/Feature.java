@@ -1,0 +1,13 @@
+package kr.hirest.plugman.core.model;
+
+/**
+ * What a jar uses that matters for loading or unloading it at runtime.
+ */
+public enum Feature {
+    COMMANDS_PLUGIN, COMMANDS_BOOTSTRAP, COMMAND_OVERRIDE, RAW_COMMANDS, TAGS, DATAPACK, DATAPACK_REGISTRY,
+    REGISTRY, REGISTRY_MODIFY, LIBRARY_LOADER, OPEN_CLASSLOADER, RECIPES, WORLD_GENERATOR, SERVICE_PROVIDER, NATIVE_CODE,
+    NETTY_HANDLER, PACKET_REGISTRY, PERMISSION_PROVIDER, LOGIN_PATH, HANDLER_ADAPTER, JDBC_DRIVER, SHUTDOWN_HOOK,
+    OWN_THREADS, WORLDGUARD_FLAGS,
+    /** Flags that only code registers which nothing is sure to call. */
+    WORLDGUARD_FLAGS_POSSIBLE
+}

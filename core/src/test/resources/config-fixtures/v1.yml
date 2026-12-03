@@ -1,0 +1,13 @@
+# old comment
+ignored-plugins: [ PlugMan,ExampleOne ]
+notify-on-broken-command-removal: false
+auto-load:
+  enabled: true
+  check-every-seconds: 10
+auto-unload:
+  enabled: false
+  check-every-seconds: 10
+auto-reload:
+  enabled: false
+  check-every-seconds: 10
+version: 1

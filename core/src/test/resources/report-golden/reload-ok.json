@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "id": "20261130-063012-417",
+  "at": "2026-11-30T06:30:12.417Z",
+  "op": "RELOAD",
+  "subject": "Foo",
+  "success": true,
+  "rolledBack": false,
+  "plan": {
+    "op": "RELOAD",
+    "targets": [
+      "Foo"
+    ],
+    "all": false,
+    "options": {
+      "data": false,
+      "force": false,
+      "dependents": "LINKED"
+    },
+    "unloadOrder": [
+      "Bar",
+      "Foo"
+    ],
+    "loadOrder": [
+      "Foo",
+      "Bar"
+    ],
+    "jars": [
+      {
+        "plugin": "Foo",
+        "file": "plugins/Foo.jar"
+      }
+    ],
+    "findings": [
+      {
+        "plugin": "Foo",
+        "feature": "TAGS",
+        "support": "NEEDS_DATA",
+        "evidence": "Foo.jar!/data/tags.json"
+      }
+    ],
+    "skipped": [],
+    "risks": [
+      {
+        "key": "risk.same-jar",
+        "args": [
+          "Foo"
+        ]
+      }
+    ],
+    "fingerprint": "abc123"
+  },
+  "outcomes": [
+    {
+      "plugin": "Foo",
+      "outcome": "DONE"
+    },
+    {
+      "plugin": "Bar",
+      "outcome": "DONE"
+    }
+  ],
+  "skipped": [
+    {
+      "plugin": "Baz",
+      "reason": {
+        "key": "skip.protected",
+        "args": []
+      }
+    }
+  ],
+  "failures": [],
+  "notApplied": [],
+  "cleaned": [
+    {
+      "what": "commands",
+      "count": 3
+    },
+    {
+      "what": "listeners",
+      "count": 12
+    }
+  ],
+  "residues": [],
+  "resent": 12,
+  "resendSkipped": 1,
+  "timing": {
+    "ownMainMs": 9.3,
+    "pluginMs": 15.9,
+    "asyncMs": 0.8,
+    "waitMs": 2.0,
+    "lockMs": 0.0,
+    "eventLoopMs": 0.0,
+    "slow": false,
+    "steps": [
+      {
+        "step": "DISABLE",
+        "plugin": "Bar",
+        "pluginCode": false,
+        "mainNanos": 1200000,
+        "asyncNanos": 0,
+        "waitNanos": 0,
+        "lockNanos": 0,
+        "eventLoopNanos": 0,
+        "slow": false
+      },
+      {
+        "step": "DISABLE",
+        "plugin": "Bar",
+        "pluginCode": true,
+        "mainNanos": 3400000,
+        "asyncNanos": 0,
+        "waitNanos": 0,
+        "lockNanos": 0,
+        "eventLoopNanos": 0,
+        "slow": false
+      },
+      {
+        "step": "CLEAN",
+        "plugin": "Foo",
+        "pluginCode": false,
+        "mainNanos": 2300000,
+        "asyncNanos": 800000,
+        "waitNanos": 0,
+        "lockNanos": 0,
+        "eventLoopNanos": 0,
+        "slow": false
+      },
+      {
+        "step": "LOAD",
+        "plugin": "Foo",
+        "pluginCode": false,
+        "mainNanos": 4100000,
+        "asyncNanos": 0,
+        "waitNanos": 0,
+        "lockNanos": 0,
+        "eventLoopNanos": 0,
+        "slow": false
+      },
+      {
+        "step": "ENABLE",
+        "plugin": "Foo",
+        "pluginCode": true,
+        "mainNanos": 12500000,
+        "asyncNanos": 0,
+        "waitNanos": 0,
+        "lockNanos": 0,
+        "eventLoopNanos": 0,
+        "slow": false
+      },
+      {
+        "step": "COMMANDS",
+        "plugin": "*",
+        "pluginCode": false,
+        "mainNanos": 1000000,
+        "asyncNanos": 0,
+        "waitNanos": 0,
+        "lockNanos": 0,
+        "eventLoopNanos": 0,
+        "slow": false
+      },
+      {
+        "step": "FINISH",
+        "plugin": "*",
+        "pluginCode": false,
+        "mainNanos": 700000,
+        "asyncNanos": 0,
+        "waitNanos": 2000000,
+        "lockNanos": 0,
+        "eventLoopNanos": 0,
+        "slow": false
+      }
+    ]
+  },
+  "leaks": []
+}
