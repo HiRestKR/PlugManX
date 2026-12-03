@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Replaces the configuration inside the server jar, which writes log files into the module directory. -->
+<Configuration status="WARN">
+    <Appenders>
+        <Console name="Console"><PatternLayout pattern="%level %c{1}: %msg%n"/></Console>
+    </Appenders>
+    <Loggers>
+        <Root level="warn"><AppenderRef ref="Console"/></Root>
+    </Loggers>
+</Configuration>
