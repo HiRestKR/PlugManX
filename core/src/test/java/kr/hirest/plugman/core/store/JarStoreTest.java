@@ -246,11 +246,16 @@ class JarStoreTest {
         limits = new ConfigValues.JarStore(1, 10, 2);
         var old = captured(A, "1.0", write("A", 600_000, 1));
         store.pin(old);
-        assertEquals(MessageKey.REASON_STORE_FULL, capture(A, "2.0", write("A", 600_000, 2)).skipped().orElseThrow());
+        var newer = write("A", 600_000, 2);
+        // Windows sees a rewrite in place only by its modification time; Linux also by ctime.
+        Files.setLastModifiedTime(newer, FileTime.fromMillis(MTIME + 1000));
+        assertEquals(MessageKey.REASON_STORE_FULL, capture(A, "2.0", newer).skipped().orElseThrow());
         assertTrue(Files.exists(old.path()));
-        assertEquals(old, store.running(A).orElseThrow());
+        // 2.0 runs now: the stored 1.0 is no longer what runs, so it is kept only as an older jar.
+        assertTrue(store.running(A).isEmpty());
+        assertEquals(List.of(old.sha256()), store.history(A).stream().map(StoredJar::sha256).toList());
         store.unpin(old);
-        assertTrue(capture(A, "2.0", write("A", 600_000, 2)).stored().isPresent());
+        assertTrue(capture(A, "2.0", newer).stored().isPresent());
         assertFalse(Files.exists(old.path()));
     }
 
