@@ -1,0 +1,33 @@
+# Earlier shipped defaults of messages.yml, by full path. A text in a server's file that equals one of them was never
+# edited, so an upgrade replaces it with the new default. When a release changes a default, add the old one here.
+# Only texts that a release shipped belong here.
+
+# 1.0.0
+gui.list.summary:
+  - '&7전체 {0}, &a켜짐 {1}&7, &c꺼짐 {2}&7, {3}/{4}쪽'
+gui.list.empty:
+  - '&7표시할 플러그인이 없습니다.'
+gui.list.no-match:
+  - '&7검색 결과가 없습니다: {0}'
+gui.no-result:
+  - '&7아직 결과가 없습니다.'
+gui.opt-data:
+  - '데이터 리로드도 실행'
+gui.opt-force:
+  - '재시작 검사 무시, 사용 중인 플러그인도 함께'
+gui.detail.protected:
+  - '&7보호된 플러그인이라 조작할 수 없습니다.'
+gui.detail.last-result:
+  - '&7마지막 결과: {0}'
+gui.result.leak:
+  - '&7메모리: {0}'
+gui.planning.text:
+  - '&7영향을 확인하고 있습니다.'
+gui.running.text:
+  - '&7{0}'
+gui.running.to-chat:
+  - '&7작업이 끝나면 결과를 채팅으로 알립니다.'
+gui.closed:
+  - '&7화면을 닫았습니다. /plugman gui로 다시 여세요.'
+gui.more:
+  - '&7외 {0}줄, 보고서 참고'

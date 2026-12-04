@@ -25,7 +25,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -46,7 +48,7 @@ class MessagesTest {
     }
 
     private Messages with(String text) throws IOException {
-        Files.writeString(folder.resolve("messages.yml"), "messages-version: 100\n" + text);
+        Files.writeString(folder.resolve("messages.yml"), "messages-version: 101\n" + text);
         return started();
     }
 
@@ -164,7 +166,7 @@ class MessagesTest {
         assertEquals("&b내 문장 A {7} {123456789012}", legacy(messages.get(MessageKey.ERROR_IGNORED, "A")));
         assertEquals("서버가 종료되는 중입니다.", messages.plain(MessageKey.ERROR_STOPPING));
         assertEquals("불러오지 못했습니다: A", messages.plain(MessageKey.LOAD_FAILED, "A"));
-        assertEquals("messages-version: 100\n" + text, Files.readString(folder.resolve("messages.yml")));
+        assertEquals("messages-version: 101\n" + text, Files.readString(folder.resolve("messages.yml")));
         assertEquals(List.of(), backups());
     }
 
@@ -216,17 +218,17 @@ class MessagesTest {
         var messages = with(broken);
         assertEquals("서버가 종료되는 중입니다.", messages.plain(MessageKey.ERROR_STOPPING));
         assertEquals(List.of(MessageKey.CONFIG_MESSAGES_BROKEN), log.stream().map(Reason::key).toList());
-        assertEquals("messages-version: 100\n" + broken, Files.readString(folder.resolve("messages.yml")));
+        assertEquals("messages-version: 101\n" + broken, Files.readString(folder.resolve("messages.yml")));
         assertEquals(List.of(), backups());
     }
 
     @Test
     void reloadKeepsTheLastGoodTexts() throws IOException {
         var messages = with("error:\n  stopping: '하나'\n");
-        Files.writeString(folder.resolve("messages.yml"), "messages-version: 100\nerror:\n  stopping: 'a\n");
+        Files.writeString(folder.resolve("messages.yml"), "messages-version: 101\nerror:\n  stopping: 'a\n");
         assertEquals(Optional.of(MessageKey.CONFIG_MESSAGES_KEPT), messages.reload().map(Reason::key));
         assertEquals("하나", messages.plain(MessageKey.ERROR_STOPPING));
-        Files.writeString(folder.resolve("messages.yml"), "messages-version: 100\nerror:\n  stopping: '둘'\n");
+        Files.writeString(folder.resolve("messages.yml"), "messages-version: 101\nerror:\n  stopping: '둘'\n");
         assertEquals(Optional.empty(), messages.reload());
         assertEquals("둘", messages.plain(MessageKey.ERROR_STOPPING));
     }
@@ -252,8 +254,8 @@ class MessagesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"\uFEFFmessages-version: 100\n", "'messages-version': 100\n", "\"messages-version\" : 100\n",
-        "{messages-version: 100}\n", "\uFEFF'messages-version': 100\nerror: [\n"})
+    @ValueSource(strings = {"\uFEFFmessages-version: 101\n", "'messages-version': 101\n", "\"messages-version\" : 101\n",
+        "{messages-version: 101}\n", "\uFEFF'messages-version': 101\nerror: [\n"})
     void theMarkerIsFoundInEveryForm(String text) throws IOException {
         Files.writeString(folder.resolve("messages.yml"), text);
         started();
@@ -270,5 +272,126 @@ class MessagesTest {
         assertEquals(List.of(MessageKey.CONFIG_MESSAGES_BROKEN), log.stream().map(Reason::key).toList());
         org.junit.jupiter.api.Assertions.assertArrayEquals(bytes, Files.readAllBytes(folder.resolve("messages.yml")));
         assertEquals(List.of(), backups());
+    }
+
+    // ---- upgrade of a file with an older marker ----
+
+    private static String resource(String path) throws IOException {
+        try (var in = MessagesTest.class.getResourceAsStream(path)) {
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
+    private static String jarFile() throws IOException {
+        return resource("/messages.yml");
+    }
+
+    private static Map<String, String> flat(String text) throws YamlText.Broken {
+        var all = new HashMap<String, String>();
+        flat("", YamlText.parse(text), all);
+        return all;
+    }
+
+    private static void flat(String path, Map<?, ?> section, Map<String, String> all) {
+        section.forEach((key, value) -> {
+            if (value instanceof Map<?, ?> inner) flat(path + key + ".", inner, all);
+            else if (value instanceof String text) all.put(path + key, text);
+        });
+    }
+
+    private static String edited(String text, String from, String to) {
+        assertTrue(text.contains(from), from);
+        return text.replace(from, to);
+    }
+
+    private List<Reason> upgrades() {
+        return log.stream().filter(reason -> reason.key() == MessageKey.MIGRATE_MESSAGES_UPGRADED).toList();
+    }
+
+    @Test
+    void anUneditedOldFileBecomesTheNewOne() throws IOException {
+        var old = resource("/messages-100.yml");
+        Files.writeString(folder.resolve("messages.yml"), old);
+        var messages = started();
+        assertEquals(jarFile(), Files.readString(folder.resolve("messages.yml")));
+        assertEquals(1, backups().size());
+        assertEquals(old, Files.readString(backups().getFirst().resolve("messages.yml")));
+        assertEquals(List.of(Reason.of(MessageKey.MIGRATE_MESSAGES_UPGRADED, backups().getFirst().toString(), "0")), log);
+        assertEquals("검사를 무시하고 실행 (--force)", messages.plain(MessageKey.GUI_OPT_FORCE));
+        assertEquals("&f아직 결과가 없습니다.", legacy(messages.get(MessageKey.GUI_NO_RESULT)));
+    }
+
+    @Test
+    void editedTextsStayAndTheRestIsNew() throws Exception {
+        var old = resource("/messages-100.yml");
+        old = edited(old, "    summary: '&7전체 {0}, &a켜짐 {1}&7, &c꺼짐 {2}&7, {3}/{4}쪽'\n", "    summary: '내 목록 {0}: \"x\" it''s #1'\n");
+        old = edited(old, "  no-permission: '&c권한이 없습니다.'\n", "  no-permission: '&b안 돼요'\n");
+        old = edited(old, "  'off': '함께 하지 않음'\n", "  'off': '안 함'\n");
+        old = edited(old, "    'off': '{0} (꺼짐)'\n", "    'off': '{0} (꺼짐)'\n    extra-unknown: 'x'\n");
+        Files.writeString(folder.resolve("messages.yml"), old);
+        var messages = started();
+        var expected = new HashMap<>(flat(jarFile()));
+        expected.put("gui.list.summary", "내 목록 {0}: \"x\" it's #1");
+        expected.put("error.no-permission", "&b안 돼요");
+        expected.put("mode.off", "안 함");
+        var written = Files.readString(folder.resolve("messages.yml"));
+        assertEquals(expected, flat(written));
+        assertEquals(101, YamlText.parse(written).get("messages-version"));
+        assertEquals(1, upgrades().size());
+        assertEquals(List.of(backups().getFirst().toString(), "3"), upgrades().getFirst().args());
+        assertEquals(old, Files.readString(backups().getFirst().resolve("messages.yml")));
+        assertEquals("[PlugMan] 안 돼요", plain(messages.line(MessageKey.ERROR_NO_PERMISSION)));
+        assertEquals("검사를 무시하고 실행 (--force)", messages.plain(MessageKey.GUI_OPT_FORCE));
+        assertEquals("플러그인 (꺼짐)", messages.plain(MessageKey.GUI_LIST_OFF, "플러그인"));
+    }
+
+    @Test
+    void theMarkerOfAnOldFileMayBeAString() throws IOException {
+        Files.writeString(folder.resolve("messages.yml"), "messages-version: '100'\nerror:\n  no-permission: '내 문장'\n");
+        started();
+        assertEquals(1, upgrades().size());
+        assertEquals("messages-version: 101", Files.readString(folder.resolve("messages.yml")).lines().filter(line -> line.startsWith("messages-version")).findFirst().orElseThrow());
+    }
+
+    @Test
+    void anUpgradedFileIsNotChangedAgain() throws IOException {
+        Files.writeString(folder.resolve("messages.yml"), edited(resource("/messages-100.yml"), "  no-permission: '&c권한이 없습니다.'\n", "  no-permission: '&b안 돼요'\n"));
+        var messages = started();
+        var written = Files.readAllBytes(folder.resolve("messages.yml"));
+        var backup = backups();
+        log.clear();
+        started();
+        assertEquals(Optional.empty(), messages.reload());
+        assertEquals(List.of(), log);
+        assertEquals(backup, backups());
+        org.junit.jupiter.api.Assertions.assertArrayEquals(written, Files.readAllBytes(folder.resolve("messages.yml")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"101", "999", "abc", "'12x'", "10.5", "true", "[1]"})
+    void aMarkerThatIsNotOlderLeavesTheFile(String marker) throws IOException {
+        var text = "messages-version: " + marker + "\nerror:\n  no-permission: '&b안 돼요'\n";
+        Files.writeString(folder.resolve("messages.yml"), text);
+        var messages = started();
+        assertEquals(text, Files.readString(folder.resolve("messages.yml")));
+        assertEquals(List.of(), log);
+        assertEquals(List.of(), backups());
+        assertEquals("[PlugMan] 안 돼요", plain(messages.line(MessageKey.ERROR_NO_PERMISSION)));
+    }
+
+    @Test
+    void everyChangedDefaultListsItsOldText() throws Exception {
+        var shipped = flat(resource("/messages-100.yml"));
+        var now = flat(jarFile());
+        var previous = YamlText.parse(resource("/kr/hirest/plugman/core/config/messages-previous.yml"));
+        shipped.forEach((path, text) -> {
+            if (now.containsKey(path) && !now.get(path).equals(text)) {
+                assertTrue(previous.get(path) instanceof List<?> list && list.contains(text), path);
+            }
+        });
+        previous.forEach((path, list) -> {
+            assertTrue(now.containsKey(path.toString()), "no such key: " + path);
+            assertFalse(((List<?>) list).contains(now.get(path.toString())), "the current default is listed: " + path);
+        });
     }
 }

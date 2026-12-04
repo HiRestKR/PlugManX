@@ -10,7 +10,7 @@ import java.util.List;
  */
 public record ResultScreen(long serial, Component title, List<Component> body, List<UiButton> grid, UiButton exit) implements Screen {
     public ResultScreen {
-        body = Copies.list(body, "body");
+        body = UiText.readable(Copies.list(body, "body"));
         grid = Copies.list(grid, "grid");
     }
 

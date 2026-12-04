@@ -42,6 +42,11 @@ interface PermissionStore {
     /** Every object of the two default sets, each once; always empty for the API form, which cannot drop any. */
     List<Permission> defaults();
 
+    /** The objects of the default sets, one after the other and without taking out those that are in both, for asking about membership only. */
+    default List<Permission> defaultsListed() {
+        return defaults();
+    }
+
     /** True when the form works through the public API only, so a replaced object's defaults cannot be dropped. */
     boolean apiOnly();
 
@@ -96,9 +101,20 @@ interface PermissionStore {
 
         @Override
         public List<Permission> defaults() {
-            var all = Collections.<Permission>newSetFromMap(new IdentityHashMap<>());
+            var size = 0;
+            for (var set : manager.defaultPerms.values()) size += set.size();
+            var all = Collections.<Permission>newSetFromMap(new IdentityHashMap<>(size));
             manager.defaultPerms.values().forEach(all::addAll);
             return new ArrayList<>(all);
+        }
+
+        @Override
+        public List<Permission> defaultsListed() {
+            var size = 0;
+            for (var set : manager.defaultPerms.values()) size += set.size();
+            var all = new ArrayList<Permission>(size);
+            manager.defaultPerms.values().forEach(all::addAll);
+            return all;
         }
 
         @Override

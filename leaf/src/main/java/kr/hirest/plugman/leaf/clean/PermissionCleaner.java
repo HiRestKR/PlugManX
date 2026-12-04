@@ -49,8 +49,8 @@ public final class PermissionCleaner implements CleanStep {
     private final Function<String, ? extends Collection<Permission>> ledger;
     private final Function<String, ? extends Collection<Permission>> claimed;
     private final Runnable recalculate;
-    private final Set<Permission> before = Collections.newSetFromMap(new IdentityHashMap<>());
-    private final Set<Permission> defaultsBefore = Collections.newSetFromMap(new IdentityHashMap<>());
+    private Held before = Held.NONE;
+    private Held defaultsBefore = Held.NONE;
     private boolean collected;
 
     /**
@@ -125,8 +125,8 @@ public final class PermissionCleaner implements CleanStep {
 
         @Override
         public void run(CleanRun run) {
-            before.addAll(store.all());
-            defaultsBefore.addAll(store.defaults());
+            before = new Held(store.all());
+            defaultsBefore = new Held(store.defaultsListed());
             collected = true;
         }
     }
@@ -208,14 +208,38 @@ public final class PermissionCleaner implements CleanStep {
         var prefix = key(run.target().name()) + ".";
         for (var permission : store.defaults()) {
             var name = key(permission.getName());
+            // the cheap tests first: most of the table has nothing to do with the target
+            if (!names.contains(name) && !(name.startsWith(prefix) && before.contains(permission))) continue;
             if (store.registered(permission.getName()) == permission || others.stream().anyMatch(other -> other == permission)) continue;
-            if (!names.contains(name) && !(before.contains(permission) && name.startsWith(prefix))) continue;
             run.count(MessageKey.CLEAN_DEFAULT_PERMISSIONS, store.dropFromDefaults(permission));
         }
     }
 
     private static String key(String name) {
         return name.toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * What was registered before the disable, as a list: the table of a server holds thousands of objects and the cleaner
+     * asks about a handful, so the identity set is made only when somebody asks.
+     */
+    private static final class Held {
+        static final Held NONE = new Held(List.of());
+
+        private final List<Permission> items;
+        private Set<Permission> set;
+
+        Held(List<Permission> items) {
+            this.items = items;
+        }
+
+        boolean contains(Permission permission) {
+            if (set == null) {
+                set = Collections.newSetFromMap(new IdentityHashMap<>(items.size()));
+                set.addAll(items);
+            }
+            return set.contains(permission);
+        }
     }
 
     private void attachments(CleanRun run, Failures failures) {

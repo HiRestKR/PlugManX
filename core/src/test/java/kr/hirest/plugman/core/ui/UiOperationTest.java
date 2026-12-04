@@ -90,9 +90,9 @@ class UiOperationTest {
         assertEquals("작업 결과", x.title());
         assertEquals("다시 불러왔습니다: A 2", lines.getFirst());
         assertTrue(lines.stream().anyMatch(line -> line.startsWith("PlugManX ")), lines.toString());
-        assertTrue(lines.stream().anyMatch(line -> line.startsWith("- 불러오기 A: ")), lines.toString());
+        assertEquals(1, lines.stream().filter(line -> line.startsWith("PlugManX ")).count(), lines.toString());
         assertTrue(lines.stream().anyMatch(line -> line.startsWith("메모리: A 1.0: ")), lines.toString());
-        assertTrue(lines.getLast().startsWith("보고서: plugins/PlugManX/reports/"), lines.toString());
+        assertTrue(lines.getLast().startsWith("보고서: reports/"), lines.toString());
         assertEquals(List.of("새로 고침", "목록으로", "닫기"), UiFixture.labels(x.screen()));
         assertEquals("", x.chat());
         assertEquals("[PlugMan] 작업 중: 다시 불러오기 A", x.f.console.getFirst());
@@ -393,13 +393,13 @@ class UiOperationTest {
         var mine = IntStream.range(0, 15).mapToObj(i -> "own " + i + text).toList();
         var all = new ArrayList<>(IntStream.range(0, 14).mapToObj(i -> "other " + i + text).toList());
         all.addAll(mine);
-        var timings = IntStream.range(0, 20).mapToObj(i -> new StepTiming(Step.CLEAN, id, i, 0, 0, 0, 0, false)).toList();
+        var timings = IntStream.range(0, 20).mapToObj(i -> new StepTiming(Step.CLEAN, id, i * 100_000L, 0, 0, 0, 0, false)).toList();
         lastResult(result(Outcome.DOWN, List.of(new Failure(Step.CLEAN, id, text, mine, Optional.empty())), all, timings));
         var lines = UiFixture.lines(x.screen(ResultScreen.class));
         assertEquals(12, lines.stream().filter(line -> line.startsWith("남음: own ")).count(), lines.toString());
         assertEquals(12, lines.stream().filter(line -> line.startsWith("남음: other ")).count());
-        assertEquals(12, lines.stream().filter(line -> line.startsWith("- 정리 A: ")).count(), lines.toString());
-        assertEquals(List.of("외 3줄, 보고서 참고", "외 8줄, 보고서 참고", "외 2줄, 보고서 참고"), lines.stream().filter(line -> line.startsWith("외 ")).toList());
+        assertEquals(4, lines.stream().filter(line -> line.startsWith("정리 A: ")).count(), lines.toString());
+        assertEquals(List.of("외 3줄, 보고서 참고", "외 15줄, 보고서 참고", "외 2줄, 보고서 참고"), lines.stream().filter(line -> line.startsWith("외 ")).toList());
         for (var line : lines) assertTrue(line.length() < 260 && !line.contains("\n") && !line.contains("§"), line);
     }
 

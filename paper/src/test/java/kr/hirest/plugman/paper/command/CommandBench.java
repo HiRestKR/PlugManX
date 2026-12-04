@@ -18,7 +18,8 @@ import java.util.function.Consumer;
 
 /**
  * What each command step of a reload costs on a tree like a full server's: about 1500 roots and 12000 nodes. Not a test;
- * run {@link #main} with the test class path, an argument names one shape. Prints the first run and the median of warmed
+ * run {@link #main} with the test class path, an argument names one shape ({@code cold <shape> with|without} times the first
+ * reload in a fresh JVM, with or without the pre-warm of the engine). Prints the first run and the median of warmed
  * runs of every step.
  */
 public final class CommandBench {
@@ -218,7 +219,94 @@ public final class CommandBench {
         bench.times.forEach((step, list) -> System.out.printf("   %-22s first %8.3f   median %7.3f%n", step, list.getFirst() / 1e6, 0.0));
     }
 
-    public static void main(String[] args) {
+    /** The parts of a reload that the pre-warm is meant to make cheap, in the names of {@link #step}. */
+    private static final List<String> PARTS = List.of("unload: tree", "load: marks", "staged: pause", "staged: resume", "load: precedence", "finish: settle");
+
+    /**
+     * A fresh JVM is cold, as a server is after the JVM dropped the compiled code: the first reload of the target is
+     * timed after nothing but, when asked, the pre-warm of the engine (on a thread of its own, then the wait for the
+     * compiler), and the reloads that follow give the warm medians. Prints one {@code RESULT} line per step.
+     */
+    /**
+     * A server has loaded and initialised its classes long before the JVM drops compiled code: the classes of an earlier
+     * run, named one per line in the file of the property {@code bench.classes}, are loaded first, so that a first run
+     * measures cold code and not class loading.
+     */
+    private static void preload() {
+        var file = System.getProperty("bench.classes");
+        if (file == null) return;
+        var loaded = 0;
+        try {
+            for (var name : java.nio.file.Files.readAllLines(java.nio.file.Path.of(file))) {
+                try {
+                    Class.forName(name, true, CommandBench.class.getClassLoader());
+                    loaded++;
+                } catch (ReflectiveOperationException | LinkageError skipped) {
+                    // a class that this JVM cannot initialise in this order is simply loaded when it is used
+                }
+            }
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        System.out.println("   classes loaded before the run: " + loaded);
+    }
+
+    /** How long each round of the pre-warm takes in a fresh JVM, the first with the making of the filler. */
+    private static void rounds(int count) {
+        preload();
+        var prewarm = new CommandPrewarm();
+        var meta = kr.hirest.plugman.paper.engine.EmptyTarget.make().meta();
+        var sum = 0.0;
+        for (var i = 0; i < count; i++) {
+            var begin = System.nanoTime();
+            prewarm.run(meta, 1, Long.MAX_VALUE, () -> false);
+            var took = (System.nanoTime() - begin) / 1e6;
+            sum += took;
+            System.out.printf("   round %2d: %7.1f ms  (sum %7.1f)%n", i, took, sum);
+        }
+    }
+
+    private static void cold(String shape, String how) throws InterruptedException {
+        preload();
+        var bench = new CommandBench();
+        var running = bench.sim.plugin("Target");
+        SHAPES.get(shape).accept(running);
+        if (!how.equals("without")) {
+            var begin = System.nanoTime();
+            // "long" asks what ten times the budget of the engine would give
+            Runnable work = how.equals("long") ? () -> System.out.println("   rounds: " + new CommandPrewarm().run(kr.hirest.plugman.paper.engine.EmptyTarget.make().meta(), 200, 4_000_000_000L, () -> false))
+                : () -> kr.hirest.plugman.paper.engine.ReloadWarm.live(line -> System.out.println("   " + line)).beforeMain();
+            var thread = new Thread(work, "pre-warm");
+            thread.start();
+            thread.join();
+            System.out.printf("   pre-warm and wait: %.1f ms%n", (System.nanoTime() - begin) / 1e6);
+        }
+        for (var i = 0; i < WARM_UP + RUNS; i++) running = bench.reload(running, SHAPES.get(shape));
+        var first = 0.0;
+        var warm = 0.0;
+        for (var entry : bench.times.entrySet()) {
+            var list = entry.getValue();
+            var steady = list.subList(WARM_UP, list.size()).stream().mapToLong(Long::longValue).sorted().toArray();
+            var one = list.getFirst() / 1e6;
+            var median = steady[steady.length / 2] / 1e6;
+            System.out.printf("RESULT %s %.3f %.3f%n", entry.getKey(), one, median);
+            if (PARTS.contains(entry.getKey())) {
+                first += one;
+                warm += median;
+            }
+        }
+        System.out.printf("RESULT parts %.3f %.3f%n", first, warm);
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        if (args.length == 2 && args[0].equals("rounds")) {
+            rounds(Integer.parseInt(args[1]));
+            return;
+        }
+        if (args.length == 3 && args[0].equals("cold")) {
+            cold(args[1], args[2]);
+            return;
+        }
         if (args.length > 1) {
             first(args[0], Integer.parseInt(args[1]), Boolean.parseBoolean(args[2]));
             return;

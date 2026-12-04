@@ -61,11 +61,12 @@ public final class LiveEngine {
      * @param text       turns a reason into the finished line
      * @param problems   a finished line that no result can carry
      * @param trace      the lines of {@code paperReloadDebug}
+     * @param debug      a line for the log when PlugManX debugs
      */
     public record Services(GuiOwnerLedger guis, EnableWindowListener windows, EnableMark mark, CommandLedger ledger, Runnable settle,
                            CleanNames names, Consumer<PluginId> dropped, LoadListener listener,
                            Optional<RegistryGate> registries, Optional<DataReloader> data, LoadTimes times, EngineProblem.Texts texts,
-                           Function<Reason, String> text, Consumer<String> problems, Logger log, StepTrace trace) {
+                           Function<Reason, String> text, Consumer<String> problems, Logger log, StepTrace trace, Consumer<String> debug) {
     }
 
     /**
@@ -106,7 +107,7 @@ public final class LiveEngine {
         var unloader = new Unloader(server, steps, s.mark, s.text, s.texts, s.trace);
         var engine = new PluginEngine(tasks, new JarPreparer(builder, Prewarm.live(s.log), s.texts), builder, activator,
             unloader, finish, state,
-            new PluginEngine.Parts(server, finder, s.times, s.data, s.listener, s.texts, s.text, s.problems, s.trace));
+            new PluginEngine.Parts(server, finder, s.times, s.data, s.listener, s.texts, s.text, s.problems, s.trace), ReloadWarm.live(s.debug));
         var looks = List.of(new WarmUp.Pass("baseline", s.windows::markBaseline), new WarmUp.Pass("block flag", handlers::anyBlocksReloading),
             new WarmUp.Pass("resend", () -> new CommandResend(tasks).start(List.of())),
             new WarmUp.Pass("command owners", look::owners), new WarmUp.Pass("command root", look::copyRoot),

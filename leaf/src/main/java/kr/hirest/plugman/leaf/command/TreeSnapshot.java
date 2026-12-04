@@ -16,10 +16,11 @@ import java.util.function.BiConsumer;
  * Every node of the server's tree and its command at one moment, in the order of a walk, so that taking it and going
  * through it again reads memory in sequence. A root whose children are the very same objects as those of an earlier root,
  * as the server's and the API's namespaced twins are, shares their place; any other node that hangs in two places is in it
- * twice, with the same command. A table by node is made only when somebody asks about single nodes. Main thread only.
+ * twice, with the same command. A table by node is made only when somebody asks about single nodes. Main thread, or the off-main pre-warm on a tree of its own.
  */
 final class TreeSnapshot {
-    private static int expected = 4096;
+    /** A size hint only; the off-main pre-warm may write it too, and a lost write costs one growth. */
+    private static volatile int expected = 4096;
 
     private CommandNode<?>[] nodes = new CommandNode<?>[expected];
     private Object[] commands = new Object[expected];

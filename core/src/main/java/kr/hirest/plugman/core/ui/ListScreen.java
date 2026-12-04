@@ -11,7 +11,7 @@ import java.util.List;
 public record ListScreen(long serial, Component title, List<Component> body, UiSearch search, List<UiButton> grid,
                          UiButton exit) implements Screen {
     public ListScreen {
-        body = Copies.list(body, "body");
+        body = UiText.readable(Copies.list(body, "body"));
         grid = Copies.list(grid, "grid");
     }
 

@@ -12,7 +12,6 @@ import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.permissions.Permission;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -38,7 +37,7 @@ import java.util.stream.Stream;
  * is reported. The outer plugin gets what appeared after the inner one settled, which is correct but may be partial.
  *
  * <p>Nothing here holds a plugin or a registered object strongly: windows are keyed by lower-case plugin name and
- * hold weak references, the baseline is an array of identity hashes. A new object whose hash equals an old one's is
+ * hold weak references, the baseline is a hash set of identity hashes. A new object whose hash equals an old one's is
  * treated as old, which only ever leaves something unattributed. Windows are removed by {@link #forget}, called by the
  * unload, not at disable: the cleaner still needs them after the plugin is disabled. Main thread for the events and the
  * baseline; the readers may run anywhere.
@@ -68,7 +67,42 @@ public final class EnableWindowListener implements Listener {
         }
     }
 
-    private record Baseline(int[] permissions, int[] recipes) {
+    private record Baseline(HashedIdentities permissions, HashedIdentities recipes) {
+    }
+
+    /** The identity hashes of a table: a plain open-addressing set, made in one pass, where sorting thousands of them was most of a baseline. */
+    private static final class HashedIdentities {
+        private final int[] slots;
+        private boolean zero;
+
+        HashedIdentities(Collection<?> items) {
+            // a copy: a collection that grew while it is read could fill the table, and the probe would never end
+            var copy = items.toArray();
+            slots = new int[Integer.highestOneBit(Math.max(copy.length, 4) * 2 - 1) << 1];
+            var mask = slots.length - 1;
+            for (var item : copy) {
+                var hash = System.identityHashCode(item);
+                if (hash == 0) {
+                    zero = true;
+                    continue;
+                }
+                var at = mix(hash) & mask;
+                while (slots[at] != 0 && slots[at] != hash) at = (at + 1) & mask;
+                slots[at] = hash;
+            }
+        }
+
+        boolean contains(Object item) {
+            var hash = System.identityHashCode(item);
+            if (hash == 0) return zero;
+            var mask = slots.length - 1;
+            for (var at = mix(hash) & mask; slots[at] != 0; at = (at + 1) & mask) if (slots[at] == hash) return true;
+            return false;
+        }
+
+        private static int mix(int hash) {
+            return hash ^ (hash >>> 15);
+        }
     }
 
     private final Source source;
@@ -177,7 +211,7 @@ public final class EnableWindowListener implements Listener {
 
     /** {@link #markBaseline()} from tables the caller has read already. */
     public void markBaseline(Collection<Permission> permissions, Collection<?> recipes) {
-        previous = new Baseline(hashes(permissions), hashes(recipes));
+        previous = new Baseline(new HashedIdentities(permissions), new HashedIdentities(recipes));
     }
 
     /** The permissions the plugin registered in its enable window that are still alive; empty without a window. */
@@ -241,18 +275,6 @@ public final class EnableWindowListener implements Listener {
         unattributed.remove(key(plugin));
     }
 
-    private static int[] hashes(Collection<?> items) {
-        var out = new int[items.size()];
-        var n = 0;
-        for (var item : items) {
-            if (n == out.length) break;
-            out[n++] = System.identityHashCode(item);
-        }
-        if (n != out.length) out = Arrays.copyOf(out, n);
-        Arrays.sort(out);
-        return out;
-    }
-
     /**
      * The recipes of a window: only run-time holders, and none when more than half of the table is new, as when a plugin
      * reloads data in its onEnable.
@@ -260,16 +282,16 @@ public final class EnableWindowListener implements Listener {
     private List<WeakIdentity> recipesAdded() {
         var now = source.recipes();
         var fresh = new ArrayList<Object>();
-        for (var item : now) if (Arrays.binarySearch(previous.recipes, System.identityHashCode(item)) < 0) fresh.add(item);
+        for (var item : now) if (!previous.recipes.contains(item)) fresh.add(item);
         if (fresh.size() * 2 > now.size()) return List.of();
         var out = new ArrayList<WeakIdentity>();
         for (var item : fresh) if (source.runtimeAdded(item)) out.add(new WeakIdentity(item));
         return out;
     }
 
-    private static List<WeakIdentity> added(Collection<?> now, int[] before) {
+    private static List<WeakIdentity> added(Collection<?> now, HashedIdentities before) {
         var out = new ArrayList<WeakIdentity>();
-        for (var item : now) if (Arrays.binarySearch(before, System.identityHashCode(item)) < 0) out.add(new WeakIdentity(item));
+        for (var item : now) if (!before.contains(item)) out.add(new WeakIdentity(item));
         return out;
     }
 

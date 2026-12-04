@@ -5,7 +5,10 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
+import io.papermc.paper.command.brigadier.ApiMirrorRootNode;
+import io.papermc.paper.command.brigadier.PaperCommands;
 import io.papermc.paper.command.brigadier.bukkit.BukkitCommandNode;
 import io.papermc.paper.plugin.configuration.PluginMeta;
 import net.minecraft.commands.CommandSourceStack;
@@ -21,11 +24,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Takes the commands of a plugin that does not exist out of a command tree that does not exist, and puts them in again.
  * The tree, the ledger and the commands are made here and forgotten here; nothing of the server is read or changed.
- * Main thread.
+ * With a {@link RehearsalFiller} the tree is as big as a server's, the target also registers through the Brigadier API, and
+ * the load goes through both of its phases, so that
+ * what a reload runs is run often enough to be compiled. Any thread: all it touches is its own.
  */
 public final class CommandRehearsal implements CommandSurface {
     /** Labels that the plugin has plain and namespaced; the first is also a label of the server. */
@@ -52,9 +58,31 @@ public final class CommandRehearsal implements CommandSurface {
     };
     private final CommandLedger ledger = new CommandLedger();
     private final Owner target;
+    private final RehearsalFiller filler;
+    /** The registrar of the Brigadier API over a mirror of our own, only for a rehearsal with a filler. */
+    private final CommandDispatcher<io.papermc.paper.command.brigadier.CommandSourceStack> api;
+    private final PaperCommands registrar;
 
-    private CommandRehearsal(PluginMeta meta) {
+    private CommandRehearsal(PluginMeta meta, RehearsalFiller filler) {
         target = new Owner(Objects.requireNonNull(meta, "meta"));
+        this.filler = filler;
+        if (filler.isEmpty()) {
+            api = null;
+            registrar = null;
+            return;
+        }
+        api = new CommandDispatcher<>(new ApiMirrorRootNode() {
+            @Override
+            public CommandDispatcher<CommandSourceStack> getDispatcher() {
+                return dispatcher;
+            }
+        });
+        registrar = new PaperCommands() {
+            @Override
+            public CommandDispatcher<io.papermc.paper.command.brigadier.CommandSourceStack> getDispatcher() {
+                return api;
+            }
+        };
     }
 
     /**
@@ -62,11 +90,17 @@ public final class CommandRehearsal implements CommandSurface {
      * @return the labels that were taken out
      */
     public static List<String> run(PluginMeta meta) {
-        return new CommandRehearsal(meta).reload();
+        return run(meta, RehearsalFiller.NONE);
+    }
+
+    static List<String> run(PluginMeta meta, RehearsalFiller filler) {
+        return new CommandRehearsal(meta, filler).reload();
     }
 
     private List<String> reload() {
         for (var label : List.of("minecraft:tp", "tp", "other:home", "help")) add(label, false);
+        filler.addTo(root(), known);
+        if (registrar != null) filler.registerApi(registrar);
         var precedence = new CommandPrecedence(this, ledger);
         var cleaner = new CommandCleaner(this, ledger);
         ledger.beginOperation();
@@ -81,7 +115,8 @@ public final class CommandRehearsal implements CommandSurface {
         gone.close();
         var marks = precedence.begin(target.meta().getName());
         register();
-        new CommandEvents(this, ledger, new Silent()).fire(null, Plugin.class, CommandEvents.OwnerKind.PLUGIN, CommandMarks.take(this), new Owner(target.meta()));
+        if (!filler.isEmpty()) marks = staged(marks, new BegunCommands(this, ledger, precedence));
+        new CommandEvents(this, ledger, new Silent()).fire(null, Plugin.class, CommandEvents.OwnerKind.PLUGIN, registrar != null ? marks : CommandMarks.take(this), new Owner(target.meta()));
         precedence.apply(marks, target);
         cleaner.namedLabels(target);
         precedence.settle();
@@ -95,6 +130,11 @@ public final class CommandRehearsal implements CommandSurface {
         precedence.afterDataReload();
         ledger.endOperation();
         return gone.removedLabels();
+    }
+
+    /** What the plugin registered in the first phase is looked at, and the second phase takes its marks again. */
+    private CommandMarks staged(CommandMarks marks, BegunCommands phases) {
+        return phases.resume(phases.pause(marks, target), target).marks();
     }
 
     /** A Bukkit command, Brigadier trees of its own, and a child merged into a tree of the server. */
@@ -114,8 +154,22 @@ public final class CommandRehearsal implements CommandSurface {
         known.put("rehearsal:kit", command);
         com.mojang.brigadier.Command<CommandSourceStack> merged = context -> command.hashCode();
         target.own(merged);
+        if (registrar != null) registerApi();
         var child = LiteralArgumentBuilder.<CommandSourceStack>literal("extra").executes(merged).build();
         root().getChild("help").addChild(child);
+    }
+
+    /** A command of the target through the registrar of the API, with an alias and the namespaced twins that go with it. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void registerApi() {
+        com.mojang.brigadier.Command<io.papermc.paper.command.brigadier.CommandSourceStack> code = context -> 1;
+        Predicate<io.papermc.paper.command.brigadier.CommandSourceStack> guard = source -> true;
+        target.own(code);
+        target.own(guard);
+        LiteralCommandNode<io.papermc.paper.command.brigadier.CommandSourceStack> literal = (LiteralCommandNode) LiteralArgumentBuilder
+            .<io.papermc.paper.command.brigadier.CommandSourceStack>literal("rehearsal-api").requires(guard).executes(code)
+            .then(LiteralArgumentBuilder.<io.papermc.paper.command.brigadier.CommandSourceStack>literal("sub").executes(code)).build();
+        registrar.registerWithFlagsInternal(target.meta(), target.meta().namespace(), null, literal, "d", List.of("rehearsal-alias"), Set.of());
     }
 
     private void add(String label, boolean own) {
@@ -203,6 +257,7 @@ public final class CommandRehearsal implements CommandSurface {
     @Override
     @SuppressWarnings({"unchecked", "rawtypes"})
     public RootCommandNode<io.papermc.paper.command.brigadier.CommandSourceStack> apiRoot() {
+        if (api != null) return api.getRoot();
         return (RootCommandNode) dispatcher.getRoot();
     }
 
@@ -218,7 +273,7 @@ public final class CommandRehearsal implements CommandSurface {
 
     @Override
     public List<Plugin> plugins() {
-        return List.of();
+        return filler.plugins();
     }
 
     @Override

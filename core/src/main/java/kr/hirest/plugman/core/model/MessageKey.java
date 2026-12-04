@@ -640,6 +640,7 @@ public enum MessageKey {
     // gui
     GUI_LIST_TITLE("gui.list.title"),
     GUI_LIST_SUMMARY("gui.list.summary", "total", "enabled", "disabled", "page", "pages"),
+    GUI_LIST_SUMMARY_SEARCH("gui.list.summary-search", "matches", "total", "page", "pages"),
     GUI_LIST_EMPTY("gui.list.empty"),
     GUI_LIST_NO_MATCH("gui.list.no-match", "query"),
     GUI_LIST_TIP("gui.list.tip", "plugin", "version", "status", "users"),
@@ -669,6 +670,12 @@ public enum MessageKey {
     GUI_CONFIRM_MANY("gui.confirm.many", "count"),
     GUI_RESULT_TITLE("gui.result.title"),
     GUI_RESULT_LEAK("gui.result.leak", "state"),
+    GUI_RESULT_TIME("gui.result.time", "ownMs", "pluginMs"),
+    GUI_RESULT_TIME_SLOW("gui.result.time-slow", "ownMs", "pluginMs"),
+    GUI_RESULT_STEP("gui.result.step", "step", "plugin", "ms"),
+    GUI_RESULT_STEP_PLUGIN("gui.result.step-plugin", "step", "plugin", "ms"),
+    GUI_RESULT_STEP_SLOW("gui.result.step-slow", "step", "plugin", "ms"),
+    GUI_RESULT_REPORT("gui.result.report", "file"),
     GUI_PLANNING_TITLE("gui.planning.title"),
     GUI_PLANNING_TEXT("gui.planning.text"),
     GUI_RUNNING_TITLE("gui.running.title"),
@@ -692,6 +699,7 @@ public enum MessageKey {
     MIGRATE_PROTECTED_ADDED("migrate.protected-added", "plugins"),
     MIGRATE_MESSAGES("migrate.messages", "backup"),
     MIGRATE_MESSAGES_FAILED("migrate.messages-failed", "cause"),
+    MIGRATE_MESSAGES_UPGRADED("migrate.messages-upgraded", "backup", "kept"),
     MIGRATE_VALUE_DROPPED("migrate.value-dropped", "key", "value"),
     MIGRATE_FILE_FAILED("migrate.file-failed", "file", "cause"),
     MIGRATE_RESOURCEMAPS("migrate.resourcemaps", "backup");

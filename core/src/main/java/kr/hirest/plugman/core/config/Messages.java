@@ -49,6 +49,9 @@ public final class Messages {
      * Control characters (also the C1 ones, with U+0085) and the Unicode line and paragraph separators.
      */
     private static final Pattern LINE_BREAKS = Pattern.compile("[\\p{Cc}\\x{2028}\\x{2029}]");
+    /** Indent, key as written, and what follows the colon (null when nothing). */
+    private static final Pattern KEY_LINE = Pattern.compile("^( *)('(?:[^']|'')*'|\"(?:[^\"\\\\]|\\\\.)*\"|[^\\s:#'\"-][^:]*?)\\s*:(?:\\s+(.*))?$");
+    private static final String PREVIOUS = "messages-previous.yml";
     private static final int DEEPEST = 4;
     private static final LegacyComponentSerializer COLOURS = LegacyComponentSerializer.legacyAmpersand();
 
@@ -57,6 +60,9 @@ public final class Messages {
     private final Consumer<Reason> log;
     private final String bundledText;
     private final Map<String, String> bundled;
+    private final int bundledVersion;
+    /** Earlier shipped defaults by path. */
+    private final Map<String, List<String>> previous;
     private volatile Map<String, String> texts;
 
     /**
@@ -69,11 +75,25 @@ public final class Messages {
         try (var in = Messages.class.getResourceAsStream("/" + FILE)) {
             if (in == null) throw new IllegalStateException(FILE + " is missing from the PlugManX jar");
             bundledText = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-            bundled = flatten(YamlText.parse(bundledText));
+            var root = YamlText.parse(bundledText);
+            bundled = flatten(root);
+            bundledVersion = version(root.get(MARKER));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         } catch (YamlText.Broken e) {
             throw new IllegalStateException(FILE + " in the PlugManX jar", e);
+        }
+        try (var in = Messages.class.getResourceAsStream(PREVIOUS)) {
+            if (in == null) throw new IllegalStateException(PREVIOUS + " is missing from the PlugManX jar");
+            var all = new HashMap<String, List<String>>();
+            YamlText.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8)).forEach((path, old) -> {
+                if (old instanceof List<?> list) all.put(String.valueOf(path), list.stream().filter(String.class::isInstance).map(String.class::cast).toList());
+            });
+            previous = Map.copyOf(all);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (YamlText.Broken e) {
+            throw new IllegalStateException(PREVIOUS + " in the PlugManX jar", e);
         }
         texts = bundled;
     }
@@ -110,12 +130,19 @@ public final class Messages {
     }
 
     /**
-     * A file with the marker is never touched, even when it is broken. Nor is one that is not UTF-8.
+     * A file with the marker is never touched, even when it is broken. Nor is one that is not UTF-8. Only one with a
+     * marker older than the jar's gets the new default texts, except for the ones that were edited.
      */
     private void migrate() throws IOException, YamlText.Broken {
         var file = folder.resolve(FILE);
         var there = !Files.notExists(file, LinkOption.NOFOLLOW_LINKS);
-        if (there && hasMarker(YamlText.read(file))) return;
+        if (there) {
+            var text = YamlText.read(file);
+            if (hasMarker(text)) {
+                upgrade(file, text);
+                return;
+            }
+        }
         try {
             var old = oldFiles();
             // last, so that a stop in between is repaired by the next start
@@ -131,6 +158,100 @@ public final class Messages {
             log.accept(new Reason(MessageKey.MIGRATE_MESSAGES_FAILED, List.of(e.toString())));
             throw e;
         }
+    }
+
+    /**
+     * Replaces the texts of a file with an older marker that were not edited. Whatever goes wrong, the file stays.
+     */
+    private void upgrade(Path file, String text) {
+        Map<Object, Object> parsed;
+        try {
+            parsed = YamlText.parse(text);
+        } catch (YamlText.Broken e) {
+            return;
+        }
+        var old = version(parsed.get(MARKER));
+        if (old < 0 || old >= bundledVersion) return;
+        var present = flatten(parsed);
+        var expected = new HashMap<String, String>();
+        var kept = new HashMap<String, String>();
+        bundled.forEach((path, fresh) -> {
+            var mine = present.get(path);
+            var edited = mine != null && !mine.equals(fresh) && !previous.getOrDefault(path, List.of()).contains(mine);
+            expected.put(path, edited ? mine : fresh);
+            if (edited) kept.put(path, mine);
+        });
+        try {
+            var result = kept.isEmpty() ? bundledText : withValues(bundledText, kept);
+            if (!flatten(YamlText.parse(result)).equals(expected)) {
+                log.accept(new Reason(MessageKey.MIGRATE_MESSAGES_FAILED, List.of("새 파일이 예상과 다름")));
+                return;
+            }
+            var backup = Files2.backupPath(folder.resolve("backup"), "messages", clock.instant());
+            try {
+                Files.createDirectory(backup);
+                Files.copy(file, backup.resolve(file.getFileName()));
+            } catch (IOException e) {
+                Files.deleteIfExists(backup.resolve(file.getFileName()));
+                Files.deleteIfExists(backup);
+                throw e;
+            }
+            Files2.write(file, result);
+            log.accept(new Reason(MessageKey.MIGRATE_MESSAGES_UPGRADED, List.of(backup.toString(), Integer.toString(kept.size()))));
+        } catch (IOException | YamlText.Broken e) {
+            log.accept(new Reason(MessageKey.MIGRATE_MESSAGES_FAILED, List.of(e.toString())));
+        }
+    }
+
+    /**
+     * The marker as a number: an integer or digits in a string. -1 for anything else.
+     */
+    private static int version(Object marker) {
+        try {
+            return switch (marker) {
+                case Integer number -> number;
+                case String digits when digits.matches("[0-9]{1,9}") -> Integer.parseInt(digits);
+                case null, default -> -1;
+            };
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * The template with the value of each path written onto the line of that path. Texts have at most three levels, and
+     * the template is plain block YAML; the caller checks the result.
+     */
+    private static String withValues(String template, Map<String, String> values) {
+        var lines = template.split("\n", -1);
+        var path = new ArrayList<String>();
+        var indents = new ArrayList<Integer>();
+        for (var i = 0; i < lines.length; i++) {
+            var match = KEY_LINE.matcher(lines[i]);
+            if (!match.matches()) continue;
+            var indent = match.group(1).length();
+            while (!indents.isEmpty() && indents.getLast() >= indent) {
+                indents.removeLast();
+                path.removeLast();
+            }
+            var key = unquote(match.group(2));
+            var rest = match.group(3);
+            if (rest == null || rest.isBlank() || rest.stripLeading().startsWith("#")) {
+                indents.add(indent);
+                path.add(key);
+                continue;
+            }
+            var full = String.join(".", path) + (path.isEmpty() ? "" : ".") + key;
+            var value = values.get(full);
+            if (value != null) lines[i] = match.group(1) + match.group(2) + ": " + YamlText.inline(value);
+        }
+        return String.join("\n", lines);
+    }
+
+    private static String unquote(String key) {
+        if (key.length() >= 2 && key.startsWith("'") && key.endsWith("'")) return key.substring(1, key.length() - 1).replace("''", "'");
+        if (key.length() >= 2 && key.startsWith("\"") && key.endsWith("\"")) return key.substring(1, key.length() - 1);
+        return key;
     }
 
     private static boolean hasMarker(String text) {

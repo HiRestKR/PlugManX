@@ -62,7 +62,8 @@ final class ListPage {
     private List<Component> body(List<PluginInfo> all, List<PluginInfo> found, int page, int pages, String query) {
         var lines = new ArrayList<Component>();
         var on = all.stream().filter(UiPlugins::on).count();
-        lines.add(env.messages().get(MessageKey.GUI_LIST_SUMMARY, all.size(), on, all.size() - on, page + 1, pages));
+        lines.add(query.isEmpty() ? env.messages().get(MessageKey.GUI_LIST_SUMMARY, all.size(), on, all.size() - on, page + 1, pages)
+            : env.messages().get(MessageKey.GUI_LIST_SUMMARY_SEARCH, found.size(), all.size(), page + 1, pages));
         if (all.isEmpty()) lines.add(env.messages().get(MessageKey.GUI_LIST_EMPTY));
         else if (found.isEmpty()) lines.add(env.messages().get(MessageKey.GUI_LIST_NO_MATCH, query));
         return lines;

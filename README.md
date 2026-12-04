@@ -1,4 +1,4 @@
-# PlugManX 1.0.0
+# PlugManX 1.0.1
 
 서버를 끄지 않고 플러그인을 불러오고, 내리고, 다시 불러오는 플러그인입니다.
 Leaf 26.3, Paper 26.3, Velocity 4.3용으로 새로 만들었습니다.
@@ -10,9 +10,9 @@ Leaf 26.3, Paper 26.3, Velocity 4.3용으로 새로 만들었습니다.
 
 | 파일 | 서버 |
 |---|---|
-| `PlugManX-Leaf-26.3-1.0.0.jar` | Leaf 26.3 |
-| `PlugManX-Paper-26.3-1.0.0.jar` | Paper 26.3 |
-| `PlugManX-Velocity-4.3-1.0.0.jar` | Velocity 4.3 |
+| `PlugManX-Leaf-26.3-1.0.1.jar` | Leaf 26.3 |
+| `PlugManX-Paper-26.3-1.0.1.jar` | Paper 26.3 |
+| `PlugManX-Velocity-4.3-1.0.1.jar` | Velocity 4.3 |
 
 jar 파일은 이 저장소의 Releases에서 받습니다. 직접 빌드할 수도 있습니다.
 
@@ -32,7 +32,7 @@ jar 파일은 이 저장소의 Releases에서 받습니다. 직접 빌드할 수
 1. 서버를 끕니다.
 2. 맞는 jar 파일을 `plugins` 폴더에 넣습니다.
 3. 서버를 켭니다.
-4. 콘솔에 `PlugManX 1.0.0 준비 완료`가 나오는지 봅니다.
+4. 콘솔에 `PlugManX 1.0.1 준비 완료`가 나오는지 봅니다.
 
 설정 파일은 처음 켤 때 만들어집니다.
 Leaf와 Paper는 `plugins/PlugManX` 폴더에 만듭니다.

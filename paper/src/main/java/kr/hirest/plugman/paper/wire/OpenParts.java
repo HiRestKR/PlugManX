@@ -128,7 +128,7 @@ public final class OpenParts implements ServerParts {
         engine = LiveEngine.create(in, tasks, new LiveEngine.Services(guis, windows, mark, ledger, () -> {
             precedence.settle();
             commands.changed();
-        }, indexes, indexes::dropped, indexes, Optional.of(gate), Optional.of(data), times, texts.engine(), text, problems, log, trace));
+        }, indexes, indexes::dropped, indexes, Optional.of(gate), Optional.of(data), times, texts.engine(), text, problems, log, trace, debug));
         listeners = List.of(mark, guis, windows, logins, new ReloadListener(() -> {
             dataReload.serverReloaded();
             commands.changed();
@@ -286,6 +286,7 @@ public final class OpenParts implements ServerParts {
         closed = true;
         var running = warmUp;
         if (running != null) running.close();
+        engine.engine().stopWarming();
         linkage.close();
         HolderText.catalogue(null);
     }

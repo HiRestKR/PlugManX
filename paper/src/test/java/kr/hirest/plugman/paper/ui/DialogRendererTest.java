@@ -89,7 +89,7 @@ class DialogRendererTest {
     /** Every width anywhere is in the range of the codec and one of ours. */
     private static void widths(JsonObject json) {
         for (var entry : json.entrySet()) {
-            if (entry.getKey().equals("width")) assertTrue(List.of(302, 150).contains(entry.getValue().getAsInt()), json.toString());
+            if (entry.getKey().equals("width")) assertTrue(List.of(302, 150, 400).contains(entry.getValue().getAsInt()), json.toString());
             if (entry.getValue().isJsonObject()) widths(entry.getValue().getAsJsonObject());
             if (entry.getValue().isJsonArray()) entry.getValue().getAsJsonArray().forEach(one -> {
                 if (one.isJsonObject()) widths(one.getAsJsonObject());
@@ -157,6 +157,22 @@ class DialogRendererTest {
         assertInstanceOf(MultiActionDialog.class, dialog(screen));
         common(sent(screen));
         sent(new ResultScreen(SERIAL, Component.text("작업 결과"), List.of(), buttons(2), button("close")));
+    }
+
+    /** The path of a report does not wrap at a space, so the result is wider than the other screens. */
+    @Test
+    void onlyTheResultBodyIsWide() {
+        assertEquals(400, bodyWidth(sent(new ResultScreen(SERIAL, Component.text("작업 결과"), lines(3), buttons(2), button("close")))));
+        assertEquals(302, bodyWidth(sent(list("", 2))));
+        assertEquals(302, bodyWidth(sent(new DetailScreen(SERIAL, Component.text("A"), lines(3), List.of(), buttons(1), button("back")))));
+        assertEquals(302, bodyWidth(sent(new ConfirmScreen(SERIAL, Component.text("A"), lines(3), button("yes"), button("no")))));
+        assertEquals(302, bodyWidth(sent(new NoticeScreen(SERIAL, Component.text("A"), lines(3), button("ok")))));
+    }
+
+    private static int bodyWidth(JsonObject json) {
+        var body = json.get("body");
+        var message = body.isJsonArray() ? body.getAsJsonArray().get(0).getAsJsonObject() : body.getAsJsonObject();
+        return message.get("width").getAsInt();
     }
 
     @Test

@@ -11,7 +11,7 @@ import java.util.List;
 public record DetailScreen(long serial, Component title, List<Component> body, List<UiToggle> toggles, List<UiButton> grid,
                            UiButton exit) implements Screen {
     public DetailScreen {
-        body = Copies.list(body, "body");
+        body = UiText.readable(Copies.list(body, "body"));
         toggles = Copies.list(toggles, "toggles");
         grid = Copies.list(grid, "grid");
     }

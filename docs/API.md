@@ -5,7 +5,7 @@ Leaf와 Paper는 `bukkit.com.rylinaux.plugman.api` 패키지를 씁니다.
 두 서버의 API는 같습니다.
 Velocity는 `kr.hirest.plugman.velocity.api` 패키지를 씁니다.
 
-API 버전은 `PlugManAPI.apiVersion()`으로 읽습니다. 1.0.0은 2입니다.
+API 버전은 `PlugManAPI.apiVersion()`으로 읽습니다. 1.0.x는 2입니다.
 
 ## 할 수 있는 일
 
@@ -25,11 +25,11 @@ Gradle Kotlin DSL 예입니다.
 
 ```kotlin
 dependencies {
-    compileOnly(files("libs/PlugManX-Leaf-26.3-1.0.0.jar"))
+    compileOnly(files("libs/PlugManX-Leaf-26.3-1.0.1.jar"))
 }
 ```
 
-Paper는 `PlugManX-Paper-26.3-1.0.0.jar`, Velocity는 `PlugManX-Velocity-4.3-1.0.0.jar`를 같은 방법으로 지정합니다.
+Paper는 `PlugManX-Paper-26.3-1.0.1.jar`, Velocity는 `PlugManX-Velocity-4.3-1.0.1.jar`를 같은 방법으로 지정합니다.
 
 jar를 플러그인 안에 넣지 마세요.
 PlugManX가 없는 서버에서도 플러그인이 켜지게 하려면 아래처럼 합니다.

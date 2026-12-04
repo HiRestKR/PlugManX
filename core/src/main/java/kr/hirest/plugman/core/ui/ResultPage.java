@@ -25,10 +25,12 @@ import net.kyori.adventure.text.JoinConfiguration;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * How an operation ended. Main thread.
@@ -39,6 +41,14 @@ final class ResultPage {
      * An unload this close to the end of an operation was one of its own.
      */
     private static final Duration NEAR = Duration.ofMinutes(1);
+    /**
+     * Step lines and their "more" line together; the screen has no room for the timing of every step.
+     */
+    private static final int MAX_STEP_LINES = 5;
+    /**
+     * The folder of PlugManX, as {@code CommandEnv.shown} puts it before the path of a report.
+     */
+    private static final Pattern DATA_FOLDER = Pattern.compile("^plugins/[^/]+/");
 
     private final CommandEnv env;
     private final UiDesk desk;
@@ -103,7 +113,7 @@ final class ResultPage {
         if (result.failures().size() > UiText.MAX_LINES) lines.add(messages.get(MessageKey.GUI_MORE, result.failures().size() - UiText.MAX_LINES));
         if (touched) touched(plan, result, first, lines);
         for (var note : leaks.isEmpty() ? leaksNow(plan, result) : leaks) lines.add(messages.get(MessageKey.GUI_RESULT_LEAK, leak(note)));
-        if (!file.isEmpty()) lines.add(messages.get(MessageKey.OP_REPORT, file));
+        if (!file.isEmpty()) lines.add(messages.get(MessageKey.GUI_RESULT_REPORT, DATA_FOLDER.matcher(file).replaceFirst("")));
         return lines;
     }
 
@@ -124,9 +134,9 @@ final class ResultPage {
         if (!resultLines.namesDown(first, plan, result)) names(lines, MessageKey.OP_DOWN, down);
         names(lines, MessageKey.OP_STUCK, with(result, Outcome.STUCK));
         var totals = ReportTotals.of(result.timings());
-        lines.add(messages.get(MessageKey.OP_TIME, ReportTotals.ms(totals.ownMainNanos()), ReportTotals.ms(totals.pluginNanos())));
-        if (totals.slow()) lines.add(messages.get(MessageKey.OP_SLOW, ReportTotals.ms(totals.ownMainNanos())));
-        UiText.capped(messages, lines, result.timings(), timing -> step(result, timing));
+        lines.add(messages.get(totals.slow() ? MessageKey.GUI_RESULT_TIME_SLOW : MessageKey.GUI_RESULT_TIME,
+            ReportTotals.ms(totals.ownMainNanos()), ReportTotals.ms(totals.pluginNanos())));
+        steps(result, lines);
         if (!result.cleaned().isEmpty())
             lines.add(messages.get(MessageKey.OP_CLEANED, Component.join(COMMA, result.cleaned().stream().map(messages::name).toList())));
         if (result.resent() > 0 || result.resendSkipped() > 0)
@@ -149,15 +159,26 @@ final class ResultPage {
         UiText.capped(env.messages(), lines, residues, residue -> env.messages().get(MessageKey.OP_RESIDUE, residue));
     }
 
+    /**
+     * The slowest steps first; a step that shows as 0.0 ms is left out. When there are more than fit, the last line says
+     * how many are not shown (the report has them all).
+     */
+    private void steps(Result result, List<Component> lines) {
+        var timed = result.timings().stream().filter(timing -> ReportTotals.tenths(timing.mainNanos()) > 0)
+            .sorted(Comparator.comparingLong(StepTiming::mainNanos).reversed()).toList();
+        var fit = timed.size() <= MAX_STEP_LINES ? timed.size() : MAX_STEP_LINES - 1;
+        timed.stream().limit(fit).forEach(timing -> lines.add(step(result, timing)));
+        if (timed.size() > fit) lines.add(env.messages().get(MessageKey.GUI_MORE, timed.size() - fit));
+    }
+
     private Component step(Result result, StepTiming timing) {
         var messages = env.messages();
         var step = messages.name(timing.step());
-        var whole = timing.id().equals(PluginId.OPERATION);
-        var owner = whole ? messages.name(result.op()) : UiText.cut(timing.id().name());
+        var owner = timing.id().equals(PluginId.OPERATION) ? messages.name(result.op()) : UiText.cut(timing.id().name());
         var main = ReportTotals.ms(timing.mainNanos());
-        if (timing.pluginCode()) return messages.get(MessageKey.REPORT_STEP_PLUGIN, step, owner, main);
-        if (ReportTotals.slow(timing.mainNanos())) return messages.get(MessageKey.REPORT_STEP_SLOW, step, owner, main);
-        return whole ? messages.get(MessageKey.REPORT_STEP_OP, step, main) : messages.get(MessageKey.REPORT_STEP, step, owner, main);
+        var key = timing.pluginCode() ? MessageKey.GUI_RESULT_STEP_PLUGIN
+            : ReportTotals.slow(timing.mainNanos()) ? MessageKey.GUI_RESULT_STEP_SLOW : MessageKey.GUI_RESULT_STEP;
+        return messages.get(key, step, owner, main);
     }
 
     /**

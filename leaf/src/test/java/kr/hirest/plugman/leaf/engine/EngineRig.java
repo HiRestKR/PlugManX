@@ -84,6 +84,10 @@ final class EngineRig implements Tasks, EngineServer, CleanSteps, OperationComma
     }
 
     PluginEngine engine() {
+        return engine(ReloadWarm.off());
+    }
+
+    PluginEngine engine(ReloadWarm warm) {
         EngineProblem.Texts texts = EngineProblem::english;
         java.util.function.Function<Reason, String> text = reason -> reason.key().path() + reason.args();
         var builder = new ProviderBuilder(parent -> null, List::of, loader -> {
@@ -93,7 +97,7 @@ final class EngineRig implements Tasks, EngineServer, CleanSteps, OperationComma
         var preparer = new JarPreparer(builder, new Prewarm(d -> null), texts);
         return new PluginEngine(this, preparer, builder, load.activator(trace), unloader, finish, state,
             new PluginEngine.Parts(this, new LoaderFinder(loader -> null, List::of), times, data,
-                (id, jar, classes, loaders) -> line("listener " + classes), texts, text, problems::add, trace));
+                (id, jar, classes, loaders) -> line("listener " + classes), texts, text, problems::add, trace), warm);
     }
 
     /** A listed plugin; its instance says whether it is enabled. */

@@ -29,9 +29,9 @@ final class LoadProgress {
     private Plugin plugin;
     private TargetRef target;
     private Object tableBefore;
-    private final Set<Object> permissionsBefore = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Marked permissionsBefore = new Marked();
     private final Set<Object> enabledBefore = Collections.newSetFromMap(new IdentityHashMap<>());
-    private final Set<Object> recipesBefore = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Marked recipesBefore = new Marked();
     private Set<Object> peers = Set.of();
     private List<Permission> begunPermissions = List.of();
     private List<Object> begunRecipes = List.of();
@@ -120,8 +120,43 @@ final class LoadProgress {
     void mark(Collection<Permission> permissions, Collection<?> recipes, Object table, Collection<Plugin> enabled) {
         tableBefore = table;
         enabledBefore.addAll(enabled);
-        permissionsBefore.addAll(permissions);
-        recipesBefore.addAll(recipes);
+        permissionsBefore.take(permissions);
+        recipesBefore.take(recipes);
+    }
+
+    /**
+     * The objects of a table at the marks. The tables hold thousands, and only a load that failed asks about them, so
+     * they are kept as they were read and the identity set is made at the first question.
+     */
+    private static final class Marked {
+        private Object[] items = new Object[0];
+        private Set<Object> set;
+
+        void take(Collection<?> table) {
+            items = table.toArray();
+            set = null;
+        }
+
+        void clear() {
+            items = new Object[0];
+            set = null;
+        }
+
+        boolean contains(Object held) {
+            return set().contains(held);
+        }
+
+        void remove(Object held) {
+            set().remove(held);
+        }
+
+        private Set<Object> set() {
+            if (set == null) {
+                set = Collections.newSetFromMap(new IdentityHashMap<>(items.length));
+                Collections.addAll(set, items);
+            }
+            return set;
+        }
     }
 
     /** The instances that were begun before this plugin, by identity: they count as dependencies in the first phase. */

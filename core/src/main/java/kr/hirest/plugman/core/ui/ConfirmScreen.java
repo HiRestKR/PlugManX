@@ -10,7 +10,7 @@ import java.util.List;
  */
 public record ConfirmScreen(long serial, Component title, List<Component> body, UiButton yes, UiButton no) implements Screen {
     public ConfirmScreen {
-        body = Copies.list(body, "body");
+        body = UiText.readable(Copies.list(body, "body"));
     }
 
     @Override

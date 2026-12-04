@@ -28,6 +28,15 @@ public interface Engine {
     void discard(PreparedJar p);
 
     /**
+     * Called off the main thread, once at the start of PREPARE of every bundle and before any main step of it is queued, so
+     * that an engine can make the code of its main steps ready without costing the main thread anything. It may take a
+     * few hundred milliseconds, and the operation starts after it. It must not read or change anything of the platform
+     * and not throw; whatever it does, the result of the operation is the same. The default does nothing.
+     */
+    default void warmBeforeMain() {
+    }
+
+    /**
      * Has no policy guards: force, protected and gentle are decided by the planner and in GATE. The unload of a DISABLED
      * entry drops the entry and returns an empty ticket.
      *

@@ -203,6 +203,8 @@ public final class FakeEngine implements Engine {
     private boolean hooked;
     private int finishes;
     private Phase phase = Phase.IDLE;
+    private int warmCalls;
+    private RuntimeException warmFailure;
 
     FakeEngine(FakePlatform platform, FakeTasks tasks, VirtualClock clock, Violations violations, CallLog log) {
         this.platform = platform;
@@ -411,6 +413,24 @@ public final class FakeEngine implements Engine {
         if (held.contains(plugin.id())) waiting.computeIfAbsent(plugin.id(), key -> new ArrayList<>()).add(answer);
         else tasks.async(answer);
         return future;
+    }
+
+    @Override
+    public void warmBeforeMain() {
+        tasks.requireOffMain("engine.warmBeforeMain");
+        warmCalls++;
+        if (warmFailure != null) throw warmFailure;
+    }
+
+    /** How often {@link #warmBeforeMain} was called; it is no entry of the call log. */
+    public int warmCalls() {
+        return warmCalls;
+    }
+
+    /** Makes {@link #warmBeforeMain} throw this, as an engine that breaks its own contract does. */
+    public FakeEngine warmFails(RuntimeException failure) {
+        warmFailure = failure;
+        return this;
     }
 
     @Override

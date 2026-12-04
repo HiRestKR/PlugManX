@@ -71,6 +71,7 @@ final class BundlePrepare {
     private void prepare() {
         try {
             if (s.hasProblem()) return;
+            warmEngine();
             try {
                 s.files.install(s.plan, s.loadedFrom);
             } catch (UpdateFiles.UpdateException e) {
@@ -92,6 +93,18 @@ final class BundlePrepare {
         } finally {
             s.prepareDone = true;
             s.settleIfDone();
+        }
+    }
+
+    /**
+     * The engine may use the time before the main steps to make its code ready. It records its own failures; what leaks
+     * out is a line on the console and changes nothing of the operation.
+     */
+    private void warmEngine() {
+        try {
+            s.env.platform().engine().warmBeforeMain();
+        } catch (RuntimeException | LinkageError e) {
+            s.env.console().accept(Reason.of(MessageKey.HOOK_FAILED, "warm", Fault.text(e)));
         }
     }
 

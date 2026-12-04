@@ -42,7 +42,7 @@ class MessageCatalogueTest {
         options.setAllowDuplicateKeys(false);
         try (var in = MessageKey.class.getResourceAsStream("/messages.yml")) {
             Map<String, Object> root = new Yaml(new SafeConstructor(options)).load(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-            assertEquals(100, root.remove("messages-version"));
+            assertEquals(101, root.remove("messages-version"));
             texts = new LinkedHashMap<>();
             flatten("", root);
         }

@@ -46,6 +46,7 @@ public final class PluginEngine implements Engine {
     private final EngineProblem.Texts texts;
     private final Function<Reason, String> text;
     private final StepTrace trace;
+    private final ReloadWarm warm;
 
     /**
      * @param data     absent: {@code --data} fails
@@ -58,6 +59,13 @@ public final class PluginEngine implements Engine {
 
     PluginEngine(Tasks tasks, JarPreparer preparer, ProviderBuilder builder, PluginActivator activator, Unloader unloader,
                  OperationFinish finish, OperationState state, Parts parts) {
+        this(tasks, preparer, builder, activator, unloader, finish, state, parts, ReloadWarm.off());
+    }
+
+    /** @param warm gets the time before the main steps of every operation, and learns when one ends */
+    PluginEngine(Tasks tasks, JarPreparer preparer, ProviderBuilder builder, PluginActivator activator, Unloader unloader,
+                 OperationFinish finish, OperationState state, Parts parts, ReloadWarm warm) {
+        this.warm = Objects.requireNonNull(warm, "warm");
         this.tasks = Objects.requireNonNull(tasks, "tasks");
         this.preparer = Objects.requireNonNull(preparer, "preparer");
         this.unloader = Objects.requireNonNull(unloader, "unloader");
@@ -87,6 +95,17 @@ public final class PluginEngine implements Engine {
             return CompletableFuture.failedFuture(new EngineException(Step.PREPARE, new PluginId(jar.getFileName().toString()), Left.INTACT,
                 Optional.empty(), List.of(), PlainCause.text(e), PlainCause.of(e)));
         }
+    }
+
+    /** Never on the main thread, where it would cost what it saves: it does nothing there. */
+    @Override
+    public void warmBeforeMain() {
+        if (!tasks.onMain()) warm.beforeMain();
+    }
+
+    /** The warm-up of the code stops; PlugManX is being disabled. Any thread. */
+    public void stopWarming() {
+        warm.close();
     }
 
     /**
@@ -158,6 +177,7 @@ public final class PluginEngine implements Engine {
             return left.isEmpty() ? report : new FinishReport(report.cleaned(), report.resent(), report.resendSkipped(), left);
         } finally {
             trace.flush(tasks);
+            warm.operationDone();
         }
     }
 

@@ -9,6 +9,7 @@ import kr.hirest.plugman.core.model.Reason;
 import kr.hirest.plugman.core.model.Result;
 import kr.hirest.plugman.core.model.Skip;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 
 import java.util.Collection;
 import java.util.List;
@@ -86,6 +87,21 @@ final class UiText {
 
     private static List<String> cut(List<String> texts) {
         return texts.stream().map(UiText::cut).toList();
+    }
+
+    /**
+     * The body lines of a screen with every gray turned white: the client draws no panel behind the body, so gray is hard
+     * to read over the blurred game. Green, red and yellow keep their meaning. Texts shared with the console and the chat
+     * keep their gray there.
+     */
+    static List<Component> readable(List<Component> lines) {
+        return lines.stream().map(UiText::readable).toList();
+    }
+
+    private static Component readable(Component line) {
+        var gray = line.color() == NamedTextColor.GRAY || line.color() == NamedTextColor.DARK_GRAY;
+        var children = line.children().stream().map(UiText::readable).toList();
+        return (gray ? line.color(NamedTextColor.WHITE) : line).children(children);
     }
 
     /**

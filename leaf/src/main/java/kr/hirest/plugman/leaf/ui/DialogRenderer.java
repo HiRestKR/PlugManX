@@ -31,6 +31,11 @@ import java.util.stream.IntStream;
  */
 public final class DialogRenderer {
     static final int BODY_WIDTH = 302;
+    /**
+     * The result holds the path of a report, which has no space to wrap at: "reports/yyyy-MM-dd/HHmmss-SSS-restart-" and
+     * a plugin name of 16 characters are about 60 characters of at most 6 px each, and the label takes about 40 px more.
+     */
+    static final int RESULT_WIDTH = 400;
     static final int BUTTON_WIDTH = 150;
     static final int COLUMNS = 2;
 
@@ -47,12 +52,14 @@ public final class DialogRenderer {
 
     private static DialogBase base(Screen screen) {
         return DialogBase.builder(screen.title()).pause(false).canCloseWithEscape(true).afterAction(DialogBase.DialogAfterAction.NONE)
-            .body(body(screen.body())).inputs(inputs(screen)).build();
+            .body(body(screen)).inputs(inputs(screen)).build();
     }
 
     /** One text of all lines, so they stand close together. */
-    private static List<DialogBody> body(List<Component> lines) {
-        return lines.isEmpty() ? List.of() : List.of(DialogBody.plainMessage(Component.join(JoinConfiguration.newlines(), lines), BODY_WIDTH));
+    private static List<DialogBody> body(Screen screen) {
+        var lines = screen.body();
+        var width = screen instanceof ResultScreen ? RESULT_WIDTH : BODY_WIDTH;
+        return lines.isEmpty() ? List.of() : List.of(DialogBody.plainMessage(Component.join(JoinConfiguration.newlines(), lines), width));
     }
 
     private static List<DialogInput> inputs(Screen screen) {

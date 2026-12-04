@@ -10,7 +10,7 @@ import java.util.List;
  */
 public record NoticeScreen(long serial, Component title, List<Component> body, UiButton button) implements Screen {
     public NoticeScreen {
-        body = Copies.list(body, "body");
+        body = UiText.readable(Copies.list(body, "body"));
     }
 
     @Override
